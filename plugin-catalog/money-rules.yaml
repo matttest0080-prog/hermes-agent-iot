@@ -23,4 +23,3 @@ capabilities:
   provides_middleware: []
   requires_env: []
 requires_hermes: ">=0.21.6"
-

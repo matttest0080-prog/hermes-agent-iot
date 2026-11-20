@@ -15,4 +15,3 @@ capabilities:
     - on_kanban_dispatch_tick
   provides_middleware: []
   requires_env: []
-

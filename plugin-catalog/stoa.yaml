@@ -37,4 +37,3 @@ capabilities:
     - post_llm_call
   provides_middleware: []
   requires_env: []
-
