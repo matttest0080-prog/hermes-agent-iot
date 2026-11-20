@@ -19,6 +19,8 @@ import pytest
 
 from tests.ci.fork_workflow_paths import require_upstream_ci_yaml
 
+from hermes_agent.compat.paths import current_path
+
 _PATH = Path(__file__).resolve().parents[2] / "scripts" / "ci" / "classify_changes.py"
 _spec = importlib.util.spec_from_file_location("classify_changes", _PATH)
 if _spec is None or _spec.loader is None:
@@ -494,6 +496,12 @@ def test_every_slow_lane_path_matches_a_tracked_file():
 
     Every prefix in the slow-lane tables must still match something in the
     tree, or the lane only ever runs on main.
+
+    Two shapes are live without matching the literal string: a prefix that is a
+    ``hermes_agent.compat.paths`` MOVES source (``classify()`` rewrites every
+    diff to that oldest name, so the table must keep it) and a package
+    ``__init__.py`` synthesized for a package directory that has no init on
+    disk -- importing ``a.b.c`` then runs no ``__init__.py`` at all.
     """
     tracked = subprocess.run(
         ["git", "ls-files"], cwd=_REPO, capture_output=True, text=True, check=False,
@@ -503,11 +511,20 @@ def test_every_slow_lane_path_matches_a_tracked_file():
     files = tracked.stdout.splitlines()
     tables = {**_mod._E2E_LANES, "docker": _mod._DOCKER_PATHS, "nix": _mod._NIX_LANE_PATHS,
               "remote_backends": _mod._REMOTE_BACKEND_PATHS}
+
+    def live(prefix: str) -> bool:
+        if any(f.startswith(prefix) for f in files):
+            return True
+        if any(f.startswith(current_path(prefix)) for f in files):
+            return True
+        package = prefix.rsplit("/", 1)[0] if prefix.endswith("/__init__.py") else None
+        return bool(package) and any(f.startswith(package + "/") for f in files)
+
     dead = {
         (lane, prefix)
         for lane, prefixes in tables.items()
         for prefix in prefixes
-        if not any(f.startswith(prefix) for f in files)
+        if not live(prefix)
     }
     assert dead == set()
 

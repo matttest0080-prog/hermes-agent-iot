@@ -19,11 +19,7 @@ from hermes_cli.model_setup_flows_common import (
     _load_config_model_section, _models_dev_merged, _oauth_gate, _persist_model, _pick_model_or_prompt,
     _print_numbered, _prompt_auth_credentials_choice,
     _note_setup_failure, _run_login, _say, _show_curated)
-from hermes_cli.model_setup_flows_custom import (
-    _model_flow_custom,
-    _model_flow_local_llama,
-    _model_flow_named_custom,
-)
+from hermes_cli.model_setup_flows_custom import _model_flow_custom, _model_flow_named_custom
 from hermes_cli.model_setup_flows_azure import _model_flow_azure_foundry
 from hermes_cli.model_setup_flows_bedrock import _model_flow_bedrock
 
@@ -99,9 +95,8 @@ def _model_flow_ai_gateway(config, current_model=""):
     models_list = ai_gateway_model_ids(force_refresh=True)
     pricing = get_pricing_for_provider("ai-gateway", force_refresh=True)
     selected = _prompt_model_selection(models_list, current_model=current_model, pricing=pricing)
-    # Inline credentials are deliberately left untouched here (historical behavior).
     _finish_model(selected, "ai-gateway", f"Default model set to: {selected} (via Vercel AI Gateway)",
-                  base_url=AI_GATEWAY_BASE_URL, api_mode="chat_completions", clear_creds=False)
+                  base_url=AI_GATEWAY_BASE_URL, api_mode="chat_completions")
 
 
 def _model_flow_moa(config, current_model=""):

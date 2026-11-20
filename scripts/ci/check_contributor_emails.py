@@ -74,20 +74,12 @@ def is_mapped(email: str, legacy_map: str) -> bool:
         return True
     if GITHUB_NOREPLY.search(email):
         return True
-    mapping_dir = Path("contributors/emails")
-    if (mapping_dir / email).is_file():
+    # Case-insensitive: the directory cannot hold two case variants of one email.
+    folded = email.casefold()
+    emails_dir = Path("contributors/emails")
+    if emails_dir.is_dir() and any(p.name.casefold() == folded and p.is_file() for p in emails_dir.iterdir()):
         return True
-    # Email domains are case-insensitive. Keep the local part exact, but allow a
-    # mapping file whose domain differs only by case (common with machine-local
-    # addresses such as Agents-Mac-mini.local).
-    local_part, separator, domain = email.partition("@")
-    if separator and mapping_dir.is_dir():
-        for mapping in mapping_dir.iterdir():
-            mapped_local, mapped_separator, mapped_domain = mapping.name.partition("@")
-            if (mapping.is_file() and mapped_separator and mapped_local == local_part
-                    and mapped_domain.casefold() == domain.casefold()):
-                return True
-    return f'"{email}"' in legacy_map
+    return f'"{folded}"' in legacy_map.casefold()
 
 
 def author_name(email: str) -> str:

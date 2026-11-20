@@ -63,6 +63,11 @@ on:
         required: false
         type: string
         default: ''
+      exclude-ref:
+        description: 'Release tag to exclude from the sampled OLD baselines (a candidate must never update from itself). Empty excludes nothing.'
+        required: false
+        type: string
+        default: ''
   workflow_call:
     # Reusable entry for the stable-release orchestrator. Same input names as
     # workflow_dispatch; on a release run the caller dispatches on the exact
@@ -179,7 +184,7 @@ jobs:
           # update leg — the candidate must never update from itself.
           TAG_COUNT: ${{ inputs.tag-count || 2 }}
           INSTALL_REF: ${{ inputs.install-ref }}
-          EXCLUDE_REF: ${{ inputs.exclude-ref || (github.ref_type == 'tag' && github.ref_name || '') }}
+          EXCLUDE_REF: ${{ inputs.exclude-ref }}
           RELEASE_MODE: ${{ inputs.release }}
         run: |
           set -euo pipefail
