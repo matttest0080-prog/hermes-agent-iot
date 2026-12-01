@@ -32,6 +32,7 @@ concurrency:
 jobs:
   probe:
     if: github.repository == 'NousResearch/hermes-agent'
+    # IoT fork: no Blacksmith runner pool on this repo; hosted runner, same steps.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
