@@ -125,6 +125,7 @@ minimumReleaseAgeExclude:
   - assistant-stream@0.3.31  # fork .npmrc min-release-age-exclude=assistant-stream: assistant UI streaming client, released in lockstep with @assistant-ui
   - brace-expansion@5.0.12  # fork .npmrc min-release-age-exclude=brace-expansion: tree-wide security pin
   - concurrently@10.0.6  # fork .npmrc min-release-age-exclude=concurrently: dev runner the TUI scripts pin
+  - cross-spawn@7.1.0  # GHSA-ghv9-86vm-4v8m (9.2, .bat command injection on Windows); 7.1.0 released 2026-11-28, inside the 14-day gate
   - dompurify@3.4.17  # fork .npmrc min-release-age-exclude=dompurify: security pin (HTML sanitiser)
   - eslint@10.12.0  # fork .npmrc min-release-age-exclude=eslint: lint engine pinned exactly by the tree
   - fast-uri@3.1.9  # fork .npmrc min-release-age-exclude=fast-uri: security pin (uri parser)
@@ -138,7 +139,6 @@ minimumReleaseAgeExclude:
   - nanoid@6.0.2  # fork .npmrc min-release-age-exclude=nanoid: security pin shared by postcss and the UI
   - postcss@8.5.29  # fork .npmrc min-release-age-exclude=postcss: CSS pipeline pinned by the bundler
   - radix-ui@1.7.0  # fork .npmrc min-release-age-exclude=radix-ui: Radix umbrella package, released in lockstep with @radix-ui/*
-  - react-router@8.4.0  # fork .npmrc min-release-age-exclude=react-router: router pinned by the desktop and web apps
   - safe-content-frame@0.0.25  # fork .npmrc min-release-age-exclude=safe-content-frame: assistant UI iframe sandbox, released in lockstep with @assistant-ui
   - sanitize-html@2.18.1  # fork .npmrc min-release-age-exclude=sanitize-html: security pin (HTML sanitiser)
   - shell-quote@1.12.0  # fork .npmrc min-release-age-exclude=shell-quote: security pin (shell quoting)
@@ -186,9 +186,10 @@ overrides:
   baseline-browser-mapping: 2.11.0
   'browserslist@^4': 4.28.7
   'colord@^2': 2.9.4
+  'cross-spawn@<7.1.0': 7.1.0
   'fast-uri@^3': 3.1.9
   'joi@^18': 18.3.1
-  'glob@>=9': 14.0.2
+  'glob@>=9': 14.0.6
   'path-scurry@^3': 3.0.0
   '@isaacs/nonrecursive-glob-match': 1.0.1
   postcss: 8.5.29
