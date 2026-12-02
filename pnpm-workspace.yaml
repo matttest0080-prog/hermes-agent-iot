@@ -144,7 +144,8 @@ minimumReleaseAgeExclude:
   - shell-quote@1.12.0  # fork .npmrc min-release-age-exclude=shell-quote: security pin (shell quoting)
   - simple-git@4.0.2  # fork .npmrc min-release-age-exclude=simple-git: security pin (git wrapper)
   - source-map-js@1.2.2  # fork .npmrc min-release-age-exclude=source-map-js: source map parser pinned by the bundler
-  - tar@7.5.22  # fork .npmrc min-release-age-exclude=tar: security pin for the packaging tarballs
+  - tar@7.5.24  # GHSA-ph3c-p786-j4rp fixed here; 16 further tar advisories only list 8.0.x, and tar 8 breaks node-gyp 12.4.0 (TypeError: extract needs input or file), so the major bump waits on node-gyp/app-builder-lib
+  - minimatch@11.0.8  # GHSA-cf2h-pxjq-68xw / GHSA-c859-jr93-m5j4 (quadratic compile time, escape mismatch); released 2026-11-11
   - undici@6.29.1  # fork .npmrc min-release-age-exclude=undici: security pin (HTTP client), two majors pinned
   - undici@7.30.1  # fork .npmrc min-release-age-exclude=undici: security pin (HTTP client), two majors pinned
   - vite@8.3.4  # fork .npmrc min-release-age-exclude=vite: bundler pinned with rolldown
@@ -163,7 +164,7 @@ overrides:
   # Every v0.23.1 consumer of the affected band resolves to the vendored copy.
   'minimatch@<11': link:vendor/minimatch-compat-10.2.6
   # 11.0.1 is the first release that fixes the advisory; keep the >=11 band there.
-  'minimatch@>=11': 11.0.1
+  'minimatch@>=11': 11.0.8
   '@electron/osx-sign>isbinaryfile': 5.0.7
   lodash: 4.18.1
   yauzl: '^3.3.1'
@@ -198,11 +199,12 @@ overrides:
   'rolldown@^1': 1.2.1
   'sanitize-html@^2': 2.18.1
   shell-quote: 1.12.0
+  'ws@>=8': 8.23.0
   simple-git: 4.0.2
   source-map-js: 1.2.2
   follow-redirects: 1.16.2
   'zod@^4': 4.6.7
-  tar: 7.5.22
+  tar: 7.5.24
   'undici@^6': 6.29.1
   'undici@^7': 7.30.1
   'vitest@^4': 4.1.12
