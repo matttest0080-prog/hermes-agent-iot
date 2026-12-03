@@ -198,7 +198,22 @@ def test_followers_survive_compression_and_restart_in_order_exactly_once(tmp_pat
             wire = next(r['wire'] for r in peer.requests if r['text'] == name)
             # protect_first_n keeps PRESSURE_0 verbatim; the compacted middle is only inside the summary.
             turns = [str(m.get('content', '')) for m in json.loads(wire)]
-            assert 'SUMMARY_RETAINED_FACTS' in wire and not any(t.startswith('PRESSURE_1 ') for t in turns), name
+            # DIAGNOSTIC BUILD: the failure on the 2-vCPU CI runner names only the follower, so
+            # carry the data that distinguishes "summary never published to this wire" from
+            # "PRESSURE_1 stayed verbatim". Remove together with this branch.
+            detail = {
+                'follower': name,
+                'has_summary': 'SUMMARY_RETAINED_FACTS' in wire,
+                'wire_chars': len(wire),
+                'turn_count': len(turns),
+                'pressure_turns': [t[:32] for t in turns if t.startswith('PRESSURE_')],
+                'compacting_input': before['compacting']['input_id'],
+                'followers_order': order,
+                'compacting_requests': before['compacting_requests'],
+                'summary_requests': sum(1 for r in peer.requests if r['model'] == 'summary'),
+                'restart': restart,
+            }
+            assert 'SUMMARY_RETAINED_FACTS' in wire and not any(t.startswith('PRESSURE_1 ') for t in turns), detail
         settled = admissions()
         assert {r['target_session_id'] for r in settled} == {sid}
         assert [r['request_id'] for r in settled][-3:] == list(FOLLOWERS)
