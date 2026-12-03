@@ -36,7 +36,14 @@ class CompactingModel(BaseHTTPRequestHandler):
         text = next((m.get('content', '') for m in reversed(messages) if m['role'] == 'user'), '')
         if messages:
             self.server.requests.append({'model': body.get('model'), 'text': str(text), 'wire': wire})
-        if body.get('model') == 'original' and len(wire) > 50000:
+        pressure_turns = sum(1 for m in messages if str(m.get('content', '')).startswith('PRESSURE_'))
+        # Trigger compression only once the pressure history is deep enough to have a compactable
+        # middle. Waiting on size alone let a fast runner hit the limit after a single pressure
+        # turn, so PRESSURE_1.. arrived after the one compaction and stayed verbatim in the tail
+        # (the 2-vCPU CI failure at "not any(t.startswith('PRESSURE_1 '))"). Three pressure turns
+        # put PRESSURE_1 outside protect_first_n=1 either way, so the assertion below holds by
+        # construction rather than by timing.
+        if body.get('model') == 'original' and len(wire) > 50000 and pressure_turns >= 3:
             payload = json.dumps({'error': {'message': "This model's maximum context length is 64000 tokens. "
                                                        'However, your messages resulted in 70000 tokens.',
                                             'type': 'invalid_request_error', 'code': 'context_length_exceeded'}}).encode()
