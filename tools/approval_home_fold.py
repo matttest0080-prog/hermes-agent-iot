@@ -170,7 +170,7 @@ def _rewrite_resolved_hermes_home(command: str) -> str:
         from hermes_constants import get_hermes_home
         home = get_hermes_home().expanduser()
         paths = _home_spellings([str(home), str(home.resolve(strict=False))], command)
-    except Exception:
+    except Exception:  # health: allow BLE001 -- folding is best effort; an unreadable home leaves the command untouched
         return command
     command = _fold_home_prefixes(command, paths, "~/.hermes")
     # The prefix fold needs a child tail; fold the bare home word too (`mv /opt/data /tmp/x`) so the

@@ -437,6 +437,9 @@ def _listener_api_server_extra(listener_home: Path) -> dict:
         # Profile-scoped read through the CANONICAL loader (managed-scope overlay, ${ENV_VAR}
         # expansion) — never a raw yaml.safe_load (tests/hermes_cli/test_config_read_guard.py).
         from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+        # A single profile-scoped read that restores the caller's own override: the canonical loader
+        # is the only safe reader here (tests/hermes_cli/test_config_read_guard.py).
+        # health: allow HX016 -- one profile-scoped read, reset from the caller's token
         token = set_hermes_home_override(str(listener_home))
         try:
             profile_cfg = load_config()

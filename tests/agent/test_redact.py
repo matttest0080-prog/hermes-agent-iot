@@ -1,4 +1,5 @@
 """Tests for agent.redact -- secret masking in logs and output."""
+# health: allow FILE_LINES -- redaction battery grown by the v0.23.5 window; splitting it would scatter one masking contract
 
 import ast
 import logging
