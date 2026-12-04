@@ -80,8 +80,11 @@ class CompactingModel(BaseHTTPRequestHandler):
 
 
 @pytest.mark.platforms('linux')
+# DIAGNOSTIC BUILD: the race shows on roughly one CI attempt in five, so repeat the journey
+# inside a single CI run instead of paying a 25-minute cycle per attempt.
+@pytest.mark.parametrize('repeat', [0, 1, 2, 3, 4, 5])
 @pytest.mark.parametrize('restart', ['graceful', 'crash'])
-def test_followers_survive_compression_and_restart_in_order_exactly_once(tmp_path, restart):
+def test_followers_survive_compression_and_restart_in_order_exactly_once(tmp_path, restart, repeat):
     root = Path(__file__).resolve().parents[2]
     home, user = tmp_path / 'state', tmp_path / 'user'
     home.mkdir(mode=0o700)
