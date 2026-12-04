@@ -26,6 +26,168 @@ strings it passes come from roarr's own log templates rather than from
 untrusted input. Remove as soon as a patched release exists.
 """
 
+# --- node-tar (17 advisories published 2026-12-01/02, all fixed only in tar 8) ---
+#
+# Shared rationale for every GHSA listed below; each block repeats only the
+# specific defect so the six-month re-check can be done entry by entry.
+#
+# Why it is not fixed by a bump: OSV lists 8.0.x as the only fixed versions for
+# all 17, and tar 8 breaks this tree's native build path. Measured on 2026-12-02
+# with the override at tar 8.0.2: `node-gyp install` dies with
+# `TypeError: extract needs input or file` (tar 8's extract requires input/file)
+# raised from node-gyp lib/install.js:234; at tar 7.5.24 the same command ends
+# `gyp info ok`. node-gyp 13.1.0 and app-builder-lib 26.18.0 both still require
+# `tar ^7.5.7`, so no released consumer accepts the fix yet.
+#
+# Reachability: tar only runs in the local/CI build path — node-gyp unpacking
+# Node headers from nodejs.org, electron-builder packing the app, and pnpm
+# unpacking registry tarballs. It never unpacks an archive supplied by a remote
+# peer at runtime, and every archive it does read comes from nodejs.org or the
+# npm registry over TLS. The symlink/PAX defects below need a hostile archive,
+# so the practical exposure is a compromised upstream — the same trust boundary
+# a version pin cannot remove.
+#
+# Exit condition: bump to tar 8 (or the first major that node-gyp and
+# app-builder-lib accept) and delete every block below. ignoreUntil is the
+# six-month re-check; if nobody has adopted tar 8 by then, re-measure and renew
+# deliberately rather than extending silently.
+
+[[IgnoredVulns]]
+id = "GHSA-25mm-r35j-6hgm"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar UnpackSync never completes sync-stream extraction after any failing entry (PEND/UNPEND imbalance)
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-3wwj-8j6r-q339"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar: Symlink containment bypass via chained symlinks lets tar.x() create links that resolve outside the extraction directory (regression since 7.5.5)
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-4pf9-5fpx-xmr6"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar: Symlink target escapes the extraction directory through an in-archive symlink chain
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-6wwr-g865-f46r"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar: Nested symlink target can escape node-tar extraction root
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-72fp-85cc-g945"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar crashes the process with an uncaught exception on a 4-byte zstd magic header when the Node runtime lacks native zstd
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-7c32-79xj-j3jp"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar: A small archive exhausts memory or CPU through path-reservation bookkeeping
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-98v3-7xjr-fg83"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar async extraction deadlocks permanently when an entry's linkpath is a hierarchical relative of its own path
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-ffhw-4r4q-5cwv"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar: Global PAX extended header injects attacker-controlled linkpath into tar.Parser entries, bypassing strict-mode validation
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-gvrf-jx37-rjv5"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar: Symlink linkpath escape check is lexical: '..' after an in-archive symlink creates symlinks outside the extraction directory
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-hqgx-p3r3-2cfg"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar: SymbolicLink extraction escapes the extraction directory on non-Windows hosts via a backslash separator differential
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-jmj2-9c5q-vw73"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar: Symlink linkpath containment bypass via entry paths ending in '/.'
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-mhqm-9wj8-w7r4"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar: Symlink containment bypass via nested symlink + '..' (lexical linkpath check)
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-mpg7-vg3p-wc3m"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar: Newline injection in PAX extended-header records enables entry-attribute forgery (path overwrite → npm postinstall RCE on Windows)
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-p96f-8xj2-g85p"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar: ReadEntry pending PAX size reapplication permits metadata-body file smuggling
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-qv2w-fc3h-pm27"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar: Archive framing differential from PAX size still being applied to GNU/PAX meta entries via ReadEntry and related size/precedence inconsistencies
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-rgjp-p5j7-w36x"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar parses PAX extended headers by newline-splitting instead of length-delimiting, causing record dropping and forged-field injection
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-wpwg-r92p-fjjh"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar: Incomplete NUL-byte truncation in ustar, GNU, and PAX names causes name differentials and async crashes
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
 # braces (CVE-2026-93687) is the corresponding entry for
 # website/package-lock.json and lives in website/osv-scanner.toml, because this
 # config does not reach that directory.
