@@ -1,4 +1,3 @@
-# health: allow FILE_LINES -- the fork's IoT delta grows this upstream file past its cap; moving upstream code out would conflict on every upstream sync
 """API-call helpers extracted from :class:`AIAgent`: non-streaming and streaming
 request drivers, request kwargs builder, assistant-message materializer,
 provider-fallback activator, max-iterations handler, per-turn resource cleanup.
@@ -38,24 +37,24 @@ from agent.chat_completion_stream_monitor import StreamingWaitMonitor, StreamLif
 from agent.transports.chat_completions import is_router_timeout_shim, router_timeout_shim_may_follow
 from agent.fast_mode import effective_request_overrides
 from agent.turn_context import substitute_api_content
-from agent.gemini_native_adapter import is_native_gemini_base_url
-# Remote endpoints must never be fingerprinted: the probe waterfall is only valid for local/LM-Studio/Ollama
-# boxes. Non-Ollama remotes (sglang, vLLM, OpenAI-compat) expose Ollama-compat endpoints that can
-# misidentify and, without an api_key, return 401 on every leg (issue #89863).
+from agent.gemini_urls import is_native_gemini_base_url
+# Never fingerprint a remote endpoint: Ollama-compat routes misidentify and 401 without a key (#89863).
 from agent.model_metadata import is_local_endpoint
-from agent.message_content import flatten_message_text
+from agent.process_transport import waits_like_local
+from session_rules.turns import flatten_message_text
 from agent.message_metadata import PERSISTENCE_ONLY_MESSAGE_FIELDS, append_message, data_use_requirement, stamp_message_timestamp
 from agent.message_sanitization import (
     _sanitize_messages_surrogates, _sanitize_surrogates, _repair_tool_call_arguments,
     normalize_finish_reason as _normalize_finish_reason, sanitize_outbound_kwargs, strip_images_for_rejecting_model,
 )
-from agent.reasoning_summaries import (
-    append_streamed_reasoning_detail, separate_glued_reasoning_blocks, streamed_reasoning_detail_text)
+from agent.reasoning_summaries import (append_streamed_reasoning_detail, redact_reasoning_fields,
+    separate_glued_reasoning_blocks, streamed_reasoning_detail_text)
 from agent.local_prompt_progress import prompt_progress, with_prompt_progress
 from agent.repetition_guard import RunawayStreamWatch, is_repetition_dominated
 from agent.stream_single_writer import claim_stream_writer, stream_writer_is_current
 from tools.terminal_tool_lifecycle import is_persistent_env
 from utils import base_url_host_matches, base_url_hostname, env_float, env_int
+from session_rules.turns import _IMAGE_PART_TYPES
 
 logger = logging.getLogger(__name__)
 _OPENROUTER_PROVIDER_SORT_VALUES = {"throughput", "latency", "price"}
@@ -369,9 +368,6 @@ def _provider_stream_error_from_text(text: str, finish_reason: Optional[str], *,
     return None
 
 
-_IMAGE_PART_TYPES = frozenset({"image_url", "input_image", "image"})
-
-
 def _image_part_chars(part: dict[str, Any], image_cost: int) -> int:
     """Char-equivalent of one image content part: the per-image cost learned from provider usage
     (x4 chars/token), never the base64 payload length. A single native screenshot priced as text
@@ -626,10 +622,9 @@ def _stream_env_stale_base() -> tuple[float, bool]:
     return env_float("HERMES_STREAM_STALE_TIMEOUT", 180.0), "HERMES_STREAM_STALE_TIMEOUT" in os.environ
 
 
-def _configured_stale_base(agent) -> float:
-    """Per-provider ``stale_timeout_seconds`` config, else HERMES_STREAM_STALE_TIMEOUT (180s)."""
-    cfg = get_provider_stale_timeout(agent.provider, agent.model)
-    return cfg if cfg is not None else _stream_env_stale_base()[0]
+def _stream_stale_timeout_is_explicit(agent) -> bool:
+    """A per-provider ``stale_timeout_seconds`` or HERMES_STREAM_STALE_TIMEOUT is set, whatever its value."""
+    return get_provider_stale_timeout(agent.provider, agent.model) is not None or _stream_env_stale_base()[1]
 
 
 def _local_stream_stale_timeout_default() -> float:
@@ -1565,8 +1560,8 @@ def _assistant_content_for_storage(agent, assistant_message):
     if isinstance(content, str) and content:
         content = agent._strip_think_blocks(content).strip()
         if content:
-            from agent.redact import redact_sensitive_text
-            content = redact_sensitive_text(content)
+            from agent.redact_phone_policy import redact_assistant_reply
+            content = redact_assistant_reply(content)
     return content
 
 
@@ -1594,8 +1589,8 @@ def _assistant_tool_call_dict(agent, tool_call, index: int) -> dict:
     tc_dict = {"id": call_id, "call_id": call_id, "response_item_id": response_item_id,
         "type": tool_call.type,
         "function": {"name": tool_call.function.name, "arguments": tool_call.function.arguments}}
-    # Preserve extra_content (Gemini thought_signature) or Gemini 3 thinking
-    # models 400 on the next request.
+    if type(output_index := getattr(tool_call, "_codex_output_index", None)) is int:
+        tc_dict["_codex_output_index"] = output_index
     # Tool-call arguments are intentionally NOT redacted here. This dict enters the in-memory conversation
     # history that is replayed to the model on every subsequent turn AND persisted to state.db, which is
     # itself replayed verbatim on session resume (get_messages_as_conversation). Masking a credential to
@@ -1666,8 +1661,7 @@ def build_assistant_message(agent, assistant_message, finish_reason: str) -> dic
         msg["reasoning_content"] = reasoning_text
 
     if getattr(assistant_message, "reasoning_details", None):
-        # Preserve reasoning_details exactly (opaque signature /
-        # encrypted_content fields) for cross-turn reasoning continuity.
+        # Signed/opaque entries are replayed byte-exact; only unsigned text is redacted below.
         preserved = []
         for d in assistant_message.reasoning_details:
             if isinstance(d, dict):
@@ -1678,6 +1672,7 @@ def build_assistant_message(agent, assistant_message, finish_reason: str) -> dic
                 preserved.append(_model_dump_safe(d))
         if preserved:
             msg["reasoning_details"] = preserved
+    redact_reasoning_fields(msg)  # storage boundary, as for content (#43666)
 
     # Provider-native carriers replayed verbatim on later turns:
     # anthropic_content_blocks keeps interleaved thinking + tool_use order
@@ -1761,40 +1756,6 @@ def _fallback_entry_unavailable_without_network(agent, fb: dict) -> Optional[str
     return None if has_token else "nous_token_missing"
 
 
-_FALLBACK_REASON_LABELS = {
-    FailoverReason.auth: "authentication failed",
-    FailoverReason.auth_permanent: "authentication permanently failed",
-    FailoverReason.billing: "billing or quota exhausted",
-    FailoverReason.rate_limit: "rate limit",
-    FailoverReason.upstream_rate_limit: "upstream model rate limit",
-    FailoverReason.overloaded: "provider overloaded",
-    FailoverReason.server_error: "provider server error",
-    FailoverReason.timeout: "request timeout",
-    FailoverReason.ssl_cert_verification: "TLS certificate verification failed",
-    FailoverReason.context_overflow: "context window exceeded",
-    FailoverReason.payload_too_large: "request payload too large",
-    FailoverReason.image_too_large: "image payload too large",
-    FailoverReason.model_not_found: "model not found",
-    FailoverReason.provider_policy_blocked: "provider policy blocked the request",
-    FailoverReason.content_policy_blocked: "content policy blocked the request",
-    FailoverReason.format_error: "request format rejected",
-    FailoverReason.role_alternation: "adjacent same-role messages rejected",
-    FailoverReason.invalid_encrypted_content: "encrypted reasoning state rejected",
-    FailoverReason.multimodal_tool_content_unsupported: "multimodal tool content unsupported",
-    FailoverReason.thinking_signature: "thinking signature rejected",
-    FailoverReason.long_context_tier: "long-context tier unavailable",
-    FailoverReason.oauth_long_context_beta_forbidden: "OAuth long-context beta unavailable",
-    FailoverReason.llama_cpp_grammar_pattern: "grammar pattern rejected",
-    FailoverReason.unknown: "provider failure",
-}
-
-
-def _fallback_reason_text(reason: FailoverReason | None) -> str:
-    """Return a concise operator-facing explanation for a fallback switch."""
-    label = _FALLBACK_REASON_LABELS.get(reason)
-    return label or str(getattr(reason, "value", None) or reason or "provider failure").replace("_", " ")
-
-
 def _is_anthropic_wire_url(url: str) -> bool:
     """Same Messages-only host match as determine_api_mode() / _detect_api_mode_for_url(): api.anthropic.com,
     a /anthropic suffix, or Kimi Code's api.kimi.com/coding (its /chat/completions 404s — #77256)."""
@@ -1856,21 +1817,21 @@ def _fallback_api_mode_resolved(agent, fb_provider: str, fb_model: str, fb_base_
     return "chat_completions"
 
 
-def _rebind_fallback_credential_pool(agent, fb_provider: str, fb_model: str) -> None:
+def _rebind_fallback_credential_pool(agent, fb_provider: str, fb_model: str, prefetched_pool=None) -> None:
     """Rebind the credential pool when the provider changes (else rate_limit/billing/auth recovery
-    mutates the wrong credentials and overwrites the fallback's base_url). Same-provider pool: kept."""
-    existing_pool = getattr(agent, "_credential_pool", None)
-    if existing_pool is not None:
-        pool_provider = (getattr(existing_pool, "provider", "") or "").strip().lower()
-        if pool_provider and pool_provider != fb_provider:
+    mutates the wrong credentials and overwrites the fallback's base_url); a same-provider pool is
+    kept. ``prefetched_pool``, the pool the fallback's key came from, is always the one bound."""
+    pool_provider = (getattr(getattr(agent, "_credential_pool", None), "provider", "") or "").strip().lower()
+    if prefetched_pool is not None or pool_provider not in ("", fb_provider):
+        if prefetched_pool is None:
             logger.info(
                 "Fallback to %s/%s: clearing primary credential pool (pool_provider=%s) to prevent cross-provider contamination",
                 fb_provider, fb_model, pool_provider)
-            agent._credential_pool = agent._credential_pool_entry_id = None
+        agent._credential_pool = agent._credential_pool_entry_id = None
     if getattr(agent, "_credential_pool", None) is None:
         try:
-            from agent.credential_pool import load_pool
-            fallback_pool = load_pool(fb_provider)
+            from agent.custom_entry_pool import load_route_pool
+            fallback_pool = prefetched_pool or load_route_pool(fb_provider, getattr(agent, "base_url", None))
             if fallback_pool and fallback_pool.has_credentials():
                 agent._credential_pool = fallback_pool
                 logger.info("Fallback to %s/%s: attached fallback credential pool", fb_provider, fb_model)
@@ -1959,23 +1920,20 @@ def _should_skip_fallback_candidate(agent, fb: dict, fb_key: tuple, fb_provider:
     return False
 
 
-def _update_fallback_context_compressor(agent, context_length: int | None = None) -> None:
+def _update_fallback_context_compressor(agent) -> None:
     """Point compression limits at the fallback model's context window (not the primary's),
-    respecting the explicit model.context_length config override. The window resolved before
-    activation is reused when supplied, so the swap does not probe provider metadata twice."""
+    respecting the explicit model.context_length config override."""
     compressor = getattr(agent, "context_compressor", None)
     if not compressor:
         return
-    fb_context_length = context_length
-    if fb_context_length is None:
-        from agent.model_metadata import get_model_context_length
-        fb_context_length = get_model_context_length(
-            agent.model, base_url=agent.base_url,
-            api_key=agent.api_key if isinstance(agent.api_key, str) else "",  # callable (Entra ID) → probes need str
-            provider=agent.provider,
-            config_context_length=getattr(agent, "_config_context_length", None),
-            custom_providers=getattr(agent, "_custom_providers", None),
-        )
+    from agent.model_metadata import get_model_context_length
+    fb_context_length = get_model_context_length(
+        agent.model, base_url=agent.base_url,
+        api_key=agent.api_key if isinstance(agent.api_key, str) else "",  # callable (Entra ID) → probes need str
+        provider=agent.provider,
+        config_context_length=getattr(agent, "_config_context_length", None),
+        custom_providers=getattr(agent, "_custom_providers", None),
+    )
     compressor.update_model(  # callable api_key preserved → call_llm
         model=agent.model, context_length=fb_context_length, base_url=agent.base_url,
         api_key=getattr(agent, "api_key", ""), provider=agent.provider, api_mode=agent.api_mode,
@@ -2026,181 +1984,12 @@ def _rescope_fallback_extra_body(agent, old_model: str, old_provider: str, old_b
         logger.debug("Failed to resolve extra_body for fallback %s; keeping current: %s", agent.model, _eb_err)
 
 
-def _buffer_fallback_notice(agent, notice: str) -> None:
-    """Buffer the switch notice for terminal failure AND retain it as a durable one-shot for
-    _emit_pending_fallback_notice (a successful fallback clears retry chatter)."""
-    agent._buffer_diagnostic_status(notice)
-    pending = getattr(agent, "_pending_fallback_notice", None)
-    if isinstance(pending, list):
-        pending.append(notice)
-    else:
-        agent._pending_fallback_notice = [str(pending), notice] if pending else [notice]
-
-
-_FALLBACK_RUNTIME_FIELDS = (
-    "_config_context_length",
-    "model",
-    "provider",
-    "requested_provider",
-    "base_url",
-    "api_mode",
-    "_fallback_activated",
-    "_provider_fallback_active",
-    "_provider_fallback_route",
-    "_credential_pool",
-    "_credential_pool_entry_id",
-    "api_key",
-    "_anthropic_api_key",
-    "_anthropic_base_url",
-    "_anthropic_client",
-    "_is_anthropic_oauth",
-    "client",
-    "_client_kwargs",
-    "_use_prompt_caching",
-    "_use_native_cache_layout",
-    "_reasoning_echo_flag",
-    "reasoning_config",
-    "_cached_system_prompt",
-    "_pending_fallback_notice",
-    "_primary_runtime",
-)
-_FALLBACK_MISSING = object()
-
-
-def _snapshot_fallback_runtime(agent) -> dict[str, Any]:
-    """Capture live state that a fallback candidate may mutate."""
-    snapshot: dict[str, Any] = {
-        "fields": {
-            name: getattr(agent, name, _FALLBACK_MISSING)
-            for name in _FALLBACK_RUNTIME_FIELDS
-        },
-    }
-    transport_cache = getattr(agent, "_transport_cache", _FALLBACK_MISSING)
-    snapshot["transport_cache"] = transport_cache
-    snapshot["transport_cache_contents"] = (
-        dict(transport_cache) if isinstance(transport_cache, dict) else None
-    )
-    compressor = getattr(agent, "context_compressor", _FALLBACK_MISSING)
-    snapshot["compressor"] = compressor
-    snapshot["compressor_state"] = (
-        dict(vars(compressor))
-        if compressor is not _FALLBACK_MISSING and compressor is not None
-        else None
-    )
-    return snapshot
-
-
-def _restore_fallback_runtime(agent, snapshot: dict) -> None:
-    """Rollback a failed candidate without changing long-lived object identity."""
-    for name, value in snapshot["fields"].items():
-        if value is _FALLBACK_MISSING:
-            if hasattr(agent, name):
-                delattr(agent, name)
-        else:
-            setattr(agent, name, value)
-
-    transport_cache = snapshot["transport_cache"]
-    if transport_cache is _FALLBACK_MISSING:
-        if hasattr(agent, "_transport_cache"):
-            delattr(agent, "_transport_cache")
-    else:
-        agent._transport_cache = transport_cache
-        if isinstance(transport_cache, dict):
-            transport_cache.clear()
-            transport_cache.update(snapshot["transport_cache_contents"] or {})
-
-    compressor = snapshot["compressor"]
-    if compressor is _FALLBACK_MISSING:
-        if hasattr(agent, "context_compressor"):
-            delattr(agent, "context_compressor")
-    else:
-        agent.context_compressor = compressor
-        compressor_state = snapshot["compressor_state"]
-        if compressor is not None and compressor_state is not None:
-            vars(compressor).clear()
-            vars(compressor).update(compressor_state)
-
-
-def _close_candidate_clients(snapshot: dict, *clients: Any) -> None:
-    """Close candidate-owned clients once, never pre-existing runtime clients."""
-    preexisting = {
-        snapshot["fields"].get("client"),
-        snapshot["fields"].get("_anthropic_client"),
-    }
-    closed: set[int] = set()
-    for client in clients:
-        if client is None or client is _FALLBACK_MISSING or client in preexisting:
-            continue
-        identity = id(client)
-        if identity in closed:
-            continue
-        closed.add(identity)
-        close = getattr(client, "close", None)
-        if callable(close):
-            try:
-                close()
-            except Exception:
-                logger.debug("Failed to close rejected fallback client", exc_info=True)
-
-
-def entry_context_length(entry: dict[str, Any]) -> int | None:
-    """The entry's own ``context_length`` pin, or None when it carries none.
-
-    A bool is not a length (``context_length: true`` must not read as 1), and a value that
-    cannot be read as a positive int means "no pin", not "reject the entry".
-    """
-    value = entry.get("context_length")
-    if value is None or isinstance(value, bool):
-        return None
-    try:
-        length = int(value)
-    except (TypeError, ValueError):
-        return None
-    return length if length > 0 else None
-
-
-def _candidate_context_length(agent, entry, candidate) -> int | None:
-    """Resolve a resolved-but-unbound candidate's context window (None for MoA entries).
-
-    Resolved *before* the binder moves the live runtime onto the candidate so the window can
-    be validated -- and reused by the compressor, instead of probing provider metadata twice.
-    """
-    if candidate.provider == "moa":
-        return None
-    from agent.model_metadata import get_model_context_length
-    api_key = getattr(candidate.client, "api_key", None)
-    return get_model_context_length(
-        candidate.model,
-        base_url=candidate.base_url,
-        api_key=api_key if isinstance(api_key, str) else "",
-        provider=candidate.provider,
-        config_context_length=entry_context_length(entry),
-        custom_providers=getattr(agent, "_custom_providers", None),
-    )
-
-
-def _candidate_context_floor_rejection(agent, candidate, context_length: int | None) -> str | None:
-    """Why a candidate window cannot hold the tool loop, else None.
-
-    A constrained profile may lower the default 64K floor, but a fallback that still cannot
-    hold the tool loop must never be activated.
-    """
-    if context_length is None:
-        return None
-    from agent.model_metadata import get_minimum_tool_context_length, validate_tool_context_length
-    try:
-        validate_tool_context_length(
-            candidate.model, context_length, get_minimum_tool_context_length(agent))
-    except ValueError as exc:
-        return str(exc)
-    return None
-
-
 def try_activate_fallback(agent, reason: FailoverReason | None = None, reset_at=None) -> bool:
     """Switch to the next fallback model/provider in the chain; False when exhausted. Swaps client,
     model slug and provider in place so the retry loop continues on the new backend; client
     construction goes through resolve_provider_client (no duplicated provider→key mappings)."""
     from agent.fallback_cooldown import _arm_rate_limit_cooldown, switch_deferred_by_reset
+    from agent.fallback_notice import announce_fallback_switch, fallback_trigger_text
     if switch_deferred_by_reset(agent, reason, reset_at):
         return False
     cooldown_seconds = _arm_rate_limit_cooldown(agent, reason, reset_at=reset_at)
@@ -2218,39 +2007,24 @@ def try_activate_fallback(agent, reason: FailoverReason | None = None, reset_at=
         if _should_skip_fallback_candidate(agent, fb, fb_key, fb_provider, fb_model, unavailable):
             continue
 
-        # Snapshot before candidate construction: provider routers and native-client
-        # factories are allowed to touch live state and must remain transactional.
-        runtime_snapshot = _snapshot_fallback_runtime(agent)
-        fb_client = None
         try:
-            from agent.route_binding import bind_resolved_route, resolve_route_candidate
-            candidate = resolve_route_candidate(agent, fb, fb_provider, fb_model)
-            if candidate is None:
+            from agent.route_binding import bind_route_entry
+            bound = bind_route_entry(agent, fb, fb_provider, fb_model)
+            if bound is None:
                 logger.warning("Fallback to %s failed: provider not configured", fb_provider)
                 unavailable.add(fb_key)
                 continue
-            # A candidate that cannot hold the tool loop must never be activated: close the
-            # client it resolved and put the runtime back before the next candidate, so a
-            # rejected entry leaves nothing of itself on the agent.
-            context_length = _candidate_context_length(agent, fb, candidate)
-            rejection = _candidate_context_floor_rejection(agent, candidate, context_length)
-            if rejection is not None:
-                logger.warning("Fallback skip: %s", rejection)
-                _restore_fallback_runtime(agent, runtime_snapshot)
-                _close_candidate_clients(runtime_snapshot, candidate.client)
-                continue
-            fb_client = candidate.client
-            old_model, old_provider = bind_resolved_route(agent, fb, candidate, context_length)
+            old_model, old_provider = bound
             fb_model = agent.model  # normalized by the binder
             rewrite_prompt_model_identity(agent, fb_model, fb_provider)
 
             notice = (
-                f"⚠️ Model fallback: {old_model} via {old_provider} unavailable "
-                f"({_fallback_reason_text(reason)}); using {fb_model} via {fb_provider}.")
+                f"⚠️ Model fallback: {old_model} via {old_provider} could not respond "
+                f"({fallback_trigger_text(agent, reason)}); using {fb_model} via {fb_provider}.")
             if cooldown_seconds is not None:
                 remaining = max(0, math.ceil(agent._rate_limited_until - time.monotonic()))
                 notice += f" Primary retry eligible in ~{remaining} s; recovery is not guaranteed."
-            _buffer_fallback_notice(agent, notice)
+            announce_fallback_switch(agent, notice)
             # ``_fallback_activated`` is also reused by `/model --once` restoration; separate
             # provenance so the restore path only emits a recovery notice after a real fallback.
             agent._provider_fallback_active = True
@@ -2269,13 +2043,6 @@ def try_activate_fallback(agent, reason: FailoverReason | None = None, reset_at=
             if fb_provider == "nous":
                 unavailable.add(fb_key)
             logger.error("Failed to activate fallback %s: %s", fb_model, e)
-            # Roll the runtime back before trying the next candidate: a half-applied fallback
-            # must never leak into the chain or the caller's session state.
-            candidate_client = getattr(agent, "client", None)
-            candidate_anthropic_client = getattr(agent, "_anthropic_client", None)
-            _restore_fallback_runtime(agent, runtime_snapshot)
-            _close_candidate_clients(
-                runtime_snapshot, fb_client, candidate_client, candidate_anthropic_client)
             continue  # try next in chain
 
 
@@ -3072,7 +2839,7 @@ class _StreamingCall(StreamingWaitMonitor):
             return base, cfg, min(base, 60.0)
         read = env_float("HERMES_STREAM_READ_TIMEOUT", 120.0)
         stale = self._stream_stale_timeout
-        if read == 120.0 and self.agent.base_url and is_local_endpoint(self.agent.base_url):
+        if read == 120.0 and waits_like_local(self.agent.base_url, self.agent.provider):
             read = base  # local providers prefill for minutes
             logger.debug("Local provider detected (%s) — stream read timeout raised to %.0fs", self.agent.base_url, read)
         elif read == 120.0 and stale is not None and stale != float("inf") and stale > read:
@@ -4026,13 +3793,14 @@ class _StreamingCall(StreamingWaitMonitor):
     # ── orchestration ───────────────────────────────────────────────────
 
     def _resolve_stale_timeout(self) -> None:
-        """Set ``_stream_stale_timeout``. Local endpoints (unless the env is set) get
+        """Set ``_stream_stale_timeout``. Local endpoints (unless a stale timeout is set) get
         long but FINITE patience — 900s / ``agent.local_stream_stale_timeout`` /
         HERMES_LOCAL_STREAM_STALE_TIMEOUT — an infinite one stalled sessions on a
         crashed endpoint forever. Cloud values scale with context size and are
         floored for known reasoning models (else BrokenPipeError from the gateway)."""
-        base = _configured_stale_base(self.agent)
-        if base == 180.0 and self.agent.base_url and is_local_endpoint(self.agent.base_url):
+        # Presence, not value: an explicit 180 is the operator's deadline, not the unset default.
+        if (not _stream_stale_timeout_is_explicit(self.agent)
+                and waits_like_local(self.agent.base_url, self.agent.provider)):
             self._stream_stale_timeout = _local_stream_stale_timeout_default()
             logger.debug("Local provider detected (%s) — stale stream timeout set to %.0fs",
                 self.agent.base_url, self._stream_stale_timeout)

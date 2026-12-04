@@ -188,6 +188,22 @@ node-tar: Incomplete NUL-byte truncation in ustar, GNU, and PAX names causes nam
 Same fixed-version and build-path constraints as the node-tar block above.
 """
 
+[[IgnoredVulns]]
+id = "GHSA-9hmx-4f52-v64x"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar: decompression within the ratio limit is still unbounded.
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-xm6h-2993-3ch9"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar: PathReservations.getDirs() quadratic memoisation is reachable from a crafted archive.
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
 # braces (CVE-2026-93687) is the corresponding entry for
 # website/package-lock.json and lives in website/osv-scanner.toml, because this
 # config does not reach that directory.
