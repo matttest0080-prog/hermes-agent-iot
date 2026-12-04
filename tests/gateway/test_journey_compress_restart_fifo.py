@@ -36,6 +36,16 @@ class CompactingModel(BaseHTTPRequestHandler):
         text = next((m.get('content', '') for m in reversed(messages) if m['role'] == 'user'), '')
         if messages:
             self.server.requests.append({'model': body.get('model'), 'text': str(text), 'wire': wire})
+            # DIAGNOSTIC BUILD: record the shape of every request so one CI run explains the race.
+            self.server.trace.append({
+                'model': body.get('model'),
+                'wire_chars': len(wire),
+                'pressure_in_wire': sum(1 for m in messages
+                                        if str(m.get('content', '')).startswith('PRESSURE_')),
+                'has_summary': 'SUMMARY_RETAINED_FACTS' in wire,
+                'sent_400': body.get('model') == 'original' and len(wire) > 50000,
+                'text': str(text)[:24],
+            })
         if body.get('model') == 'original' and len(wire) > 50000:
             payload = json.dumps({'error': {'message': "This model's maximum context length is 64000 tokens. "
                                                        'However, your messages resulted in 70000 tokens.',
@@ -78,6 +88,7 @@ def test_followers_survive_compression_and_restart_in_order_exactly_once(tmp_pat
     user.mkdir()
     peer = ThreadingHTTPServer(('127.0.0.1', 0), CompactingModel)
     peer.requests = []
+    peer.trace = []
     peer.blocked, peer.release = threading.Event(), threading.Event()
     thread = threading.Thread(target=peer.serve_forever, daemon=True)
     thread.start()
@@ -198,7 +209,27 @@ def test_followers_survive_compression_and_restart_in_order_exactly_once(tmp_pat
             wire = next(r['wire'] for r in peer.requests if r['text'] == name)
             # protect_first_n keeps PRESSURE_0 verbatim; the compacted middle is only inside the summary.
             turns = [str(m.get('content', '')) for m in json.loads(wire)]
-            assert 'SUMMARY_RETAINED_FACTS' in wire and not any(t.startswith('PRESSURE_1 ') for t in turns), name
+            print('JOURNEY_TRACE', json.dumps({
+                'restart': restart,
+                'follower': name,
+                'turn_count': len(turns),
+                'wire_chars': len(wire),
+                'has_summary': 'SUMMARY_RETAINED_FACTS' in wire,
+                'pressure_turns_in_wire': [t[:24] for t in turns if t.startswith('PRESSURE_')],
+                'summaries': sum(1 for r in peer.requests if r['model'] == 'summary'),
+                'requests': peer.trace,
+            }), flush=True)
+            compact = [(r['model'], r['wire_chars'], r['pressure_in_wire'],
+                        int(r['has_summary']), int(r['sent_400'])) for r in peer.trace]
+            assert 'SUMMARY_RETAINED_FACTS' in wire and not any(t.startswith('PRESSURE_1 ') for t in turns), {
+                'follower': name,
+                'restart': restart,
+                'turn_count': len(turns),
+                'wire_chars': len(wire),
+                'pressure_in_wire': [t[:20] for t in turns if t.startswith('PRESSURE_')],
+                'summaries': sum(1 for r in peer.requests if r['model'] == 'summary'),
+                'trace_(model,chars,pressure,has_summary,sent_400)': compact,
+            }
         settled = admissions()
         assert {r['target_session_id'] for r in settled} == {sid}
         assert [r['request_id'] for r in settled][-3:] == list(FOLLOWERS)
