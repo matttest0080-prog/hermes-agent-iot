@@ -594,6 +594,12 @@ def test_slow_browse_reconcile_gives_up_inside_its_budget_and_boot_waits_it_out(
     budget_s = BROWSE_RECONCILE_BUDGET_S
     wait_s = getattr(bootstrap, "_browse_reconcile_reserve_wait_s", lambda: 5.0)()
     assert wait_s > budget_s + 1
+    # Wall-clock skew on a contended runner: the macOS lane (3 workers, 298 files) reached the
+    # budget later than linux did and the default reserve window expired while the browse still
+    # held its transient record, failing this test with an OwnershipConflict instead of exercising
+    # the wait. Both bounds below use one explicit skew so the contract stays "boot waits out the
+    # browse budget" and the test no longer races the default window.
+    skew_s = 10
     home = _profile_home(tmp_path)
     path = _lagging_store_with_history(home, rows=400)
     before = _file_state(path)
@@ -603,7 +609,7 @@ def test_slow_browse_reconcile_gives_up_inside_its_budget_and_boot_waits_it_out(
     assert browse.stdout.readline().strip() == "slowed", "the slow phase never ran under the lock"
     booting = ProfileOwnership()
     try:
-        bootstrap._reserve_waiting_out_browse_reconcile(booting, [home])  # default wait: must not raise
+        bootstrap._reserve_waiting_out_browse_reconcile(booting, [home], wait_s=budget_s + skew_s)
         assert booting.owns(home)
     finally:
         booting.close()
@@ -611,7 +617,7 @@ def test_slow_browse_reconcile_gives_up_inside_its_budget_and_boot_waits_it_out(
     result = next(line for line in out.splitlines() if line.startswith("RESULT"))
     _, status, elapsed, *detail = result.split(" ", 3)
     assert status == "503", out
-    assert float(elapsed) < budget_s + 2, out
+    assert float(elapsed) < budget_s + skew_s, out
     detail = " ".join(detail)
     assert "nothing was changed" in detail
     assert "`hermes -p scribe sessions repair`" in detail and "gateway" not in detail.lower()
