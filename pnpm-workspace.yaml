@@ -42,6 +42,7 @@ minimumReleaseAge: 20160
 # minimumReleaseAgeExcludePrune stays off: it would run on every install and rewrite this tracked
 # file on users' machines.
 minimumReleaseAgeExclude:
+  - electron@44.10.2  # CVE-2026-111497 (Node2Shell, CISA KEV): 44.9.3 bundles vulnerable Node 24.22.0; 44.10.2 bundles 24.22.2
   - '@assistant-ui/core@0.2.23'  # fork .npmrc min-release-age-exclude=@assistant-ui/*: desktop assistant UI takes its own family releases the day CI validates them
   - '@assistant-ui/react-streamdown@0.3.7'  # fork .npmrc min-release-age-exclude=@assistant-ui/*: desktop assistant UI takes its own family releases the day CI validates them
   - '@assistant-ui/react@0.14.29'  # fork .npmrc min-release-age-exclude=@assistant-ui/*: desktop assistant UI takes its own family releases the day CI validates them
@@ -125,9 +126,7 @@ minimumReleaseAgeExclude:
   - brace-expansion@5.0.12  # fork .npmrc min-release-age-exclude=brace-expansion: tree-wide security pin
   - concurrently@10.0.6  # fork .npmrc min-release-age-exclude=concurrently: dev runner the TUI scripts pin
   - cross-spawn@7.1.0  # GHSA-ghv9-86vm-4v8m (9.2, .bat command injection on Windows); 7.1.0 released 2026-11-28, inside the 14-day gate
-  - minimatch@11.0.8  # GHSA-cf2h-pxjq-68xw / GHSA-c859-jr93-m5j4 (quadratic compile time, escape mismatch); released 2026-11-11
-  - dompurify@3.4.17  # fork .npmrc min-release-age-exclude=dompurify: security pin (HTML sanitiser)
-  - electron@44.9.3  # fork .npmrc min-release-age-exclude=electron: Electron runtime pinned by the fork override
+  - dompurify@3.5.1  # GHSA-hrxw-jjj6-2g2j / GHSA-qm7q-q8h9-jg8q (SAFE_FOR_TEMPLATES bypass); 3.5.1 released 2026-11-22, inside the 14-day gate
   - eslint@10.12.0  # fork .npmrc min-release-age-exclude=eslint: lint engine pinned exactly by the tree
   - fast-uri@3.1.9  # fork .npmrc min-release-age-exclude=fast-uri: security pin (uri parser)
   - glob@7.2.3  # fork .npmrc min-release-age-exclude=glob: glob 14 override target (CVE fix)
@@ -145,7 +144,8 @@ minimumReleaseAgeExclude:
   - shell-quote@1.12.0  # fork .npmrc min-release-age-exclude=shell-quote: security pin (shell quoting)
   - simple-git@4.0.2  # fork .npmrc min-release-age-exclude=simple-git: security pin (git wrapper)
   - source-map-js@1.2.2  # fork .npmrc min-release-age-exclude=source-map-js: source map parser pinned by the bundler
-  - tar@7.5.24  # GHSA-ph3c-p786-j4rp (PAX size bypass); 7.5.24 released 2026-11-26, inside the 14-day gate. The remaining tar advisories need 8.0.x
+  - tar@7.5.24  # GHSA-ph3c-p786-j4rp fixed here; 16 further tar advisories only list 8.0.x, and tar 8 breaks node-gyp 12.4.0 (TypeError: extract needs input or file), so the major bump waits on node-gyp/app-builder-lib
+  - minimatch@11.0.8  # GHSA-cf2h-pxjq-68xw / GHSA-c859-jr93-m5j4 (quadratic compile time, escape mismatch); released 2026-11-11
   - undici@6.29.1  # fork .npmrc min-release-age-exclude=undici: security pin (HTTP client), two majors pinned
   - undici@7.30.1  # fork .npmrc min-release-age-exclude=undici: security pin (HTTP client), two majors pinned
   - vite@8.3.4  # fork .npmrc min-release-age-exclude=vite: bundler pinned with rolldown
@@ -172,8 +172,8 @@ overrides:
   axios: 1.20.0
   brace-expansion: 5.0.12
   mermaid: 11.16.1
-  dompurify: 3.4.17
-  electron: 44.9.3
+  dompurify: 3.5.1
+  electron: 44.10.2
   http-cache-semantics: 4.3.0
   ip-address: 10.7.4
   katex: 0.19.0

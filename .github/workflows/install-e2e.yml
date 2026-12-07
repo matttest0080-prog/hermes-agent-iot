@@ -63,6 +63,11 @@ on:
         required: false
         type: string
         default: ''
+      exclude-ref:
+        description: 'Release tag to exclude from the sampled OLD baselines (a candidate must never update from itself). Empty excludes nothing.'
+        required: false
+        type: string
+        default: ''
   workflow_call:
     # Reusable entry for the stable-release orchestrator. Same input names as
     # workflow_dispatch; on a release run the caller dispatches on the exact
@@ -144,6 +149,7 @@ env:
 jobs:
   pick-releases:
     name: Pick release tags
+    # IoT fork: no Blacksmith runner pool on this repo; hosted runner, same steps.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -153,7 +159,7 @@ jobs:
       # checkout: no blobs (filter), no other files (sparse), but DO fetch
       # tags -- they are the whole input, and the default shallow checkout
       # has none.
-      - uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7.0.1
+      - uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a  # v1
         with:
           ref: ${{ inputs.commit }}
           filter: blob:none
@@ -179,7 +185,7 @@ jobs:
           # update leg — the candidate must never update from itself.
           TAG_COUNT: ${{ inputs.tag-count || 2 }}
           INSTALL_REF: ${{ inputs.install-ref }}
-          EXCLUDE_REF: ${{ inputs.exclude-ref || (github.ref_type == 'tag' && github.ref_name || '') }}
+          EXCLUDE_REF: ${{ inputs.exclude-ref }}
           RELEASE_MODE: ${{ inputs.release }}
         run: |
           set -euo pipefail
@@ -187,6 +193,8 @@ jobs:
           if [ -n "$INSTALL_REF" ]; then
             [[ "$INSTALL_REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo 'install-ref must be an exact release tag' >&2; exit 1; }
             [ "$INSTALL_REF" != "$EXCLUDE_REF" ] || { echo "Candidate cannot be its own baseline" >&2; exit 1; }
+            git rev-parse --verify "refs/tags/$INSTALL_REF^{commit}" >/dev/null 2>&1 \
+              || git fetch --quiet --no-tags origin "+refs/tags/$INSTALL_REF:refs/tags/$INSTALL_REF"
             git rev-parse --verify "refs/tags/$INSTALL_REF^{commit}" >/dev/null
             tags="$(jq -cn --arg ref "$INSTALL_REF" '[$ref]')"
           elif [ "$RELEASE_MODE" = true ]; then
@@ -214,6 +222,7 @@ jobs:
   generate-matrix:
     name: Expand combinations
     needs: pick-releases
+    # IoT fork: no Blacksmith runner pool on this repo; hosted runner, same steps.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -224,7 +233,7 @@ jobs:
       windows-legs: ${{ steps.gen.outputs.windows-legs }}
       macos-legs: ${{ steps.gen.outputs.macos-legs }}
     steps:
-      - uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7.0.1
+      - uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a  # v1
         with:
           ref: ${{ inputs.commit }}
           sparse-checkout: scripts/sandbox/generate-e2e-matrix.mjs
@@ -250,7 +259,13 @@ jobs:
 
   bundle-inputs:
     name: Validate pinned bundle transitions
-    # Bundled legs need dispatch-only manifests.
+    # Only the bundled legs read this plan, so source-only runs skip it; an explicit
+    # bundled route still runs it, so bundle-plan.mjs fails fast on a missing manifest.
+    if: >-
+      inputs.windows-bundle-manifest != ''
+      || inputs.macos-bundle-manifest != ''
+      || contains(fromJSON('["bundled", "windows-bundled", "macos-bundled"]'), inputs.route)
+    # IoT fork: no Blacksmith runner pool on this repo; hosted runner, same steps.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -259,7 +274,7 @@ jobs:
       windows-arch: ${{ steps.inputs.outputs.windows-arch }}
       macos-arch: ${{ steps.inputs.outputs.macos-arch }}
     steps:
-      - uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7.0.1
+      - uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a  # v1
         with:
           ref: ${{ inputs.commit }}
       # The repo's engines require the locked Node (>=26); the runner's system Node is older.
@@ -378,10 +393,11 @@ jobs:
   # looks it up by that name.
   leg-player:
     name: Upload leg player
+    # IoT fork: no Blacksmith runner pool on this repo; hosted runner, same steps.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7.0.1
+      - uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a  # v1
         with:
           ref: ${{ inputs.commit }}
           sparse-checkout: tests/install/e2e-assets/playback.html
@@ -406,6 +422,7 @@ jobs:
     name: Source matrix gate
     if: always() && inputs.release == true
     needs: [generate-matrix, linux, windows, macos]
+    # IoT fork: no Blacksmith runner pool on this repo; hosted runner, same steps.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -448,10 +465,11 @@ jobs:
     name: Result chart
     if: always()
     needs: [leg-player, pick-releases, linux, windows, macos, bundle-inputs, windows-bundled, macos-bundled]
+    # IoT fork: no Blacksmith runner pool on this repo; hosted runner, same steps.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7.0.1
+      - uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a  # v1
         with:
           ref: ${{ inputs.commit }}
           sparse-checkout: |
