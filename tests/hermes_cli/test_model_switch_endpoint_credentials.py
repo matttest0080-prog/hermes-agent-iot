@@ -36,7 +36,7 @@ def _run_custom_flow(monkeypatch, url: str) -> None:
     monkeypatch.setattr(flows, "line_input", lambda *a, **k: next(answers))
     monkeypatch.setattr(secret_prompt, "masked_secret_prompt", lambda *a, **k: "")
     monkeypatch.setattr(flows, "_probe_custom_endpoint", lambda key, u: ({"models": []}, u))
-    monkeypatch.setattr(flows, "_pick_detected_model", lambda models: "picked-model")
+    monkeypatch.setattr(flows, "_pick_detected_model", lambda models, *a, **k: "picked-model")
     monkeypatch.setattr(flows, "_report_context_length_detection", lambda *a, **k: None)
     monkeypatch.setattr(mps, "_prompt_custom_api_mode_selection", lambda *a, **k: "")
     flows._model_flow_custom(load_config())

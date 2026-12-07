@@ -21,11 +21,11 @@ def test_empty_commented_sequence_roundtrips_without_corrupting_its_next_sibling
 
 
 def test_invalid_serializer_output_never_replaces_existing_config(tmp_path, monkeypatch):
-    import utils
+    from utils import files as utils_files
     path = tmp_path / "config.yaml"
     original = "# operator settings\nvalue: 1\n"
     path.write_text(original, encoding="utf-8")
-    real_load = utils._roundtrip_load
+    real_load = utils_files._roundtrip_load
 
     class BrokenDumper:
         def dump(self, _config, output):
@@ -35,7 +35,7 @@ def test_invalid_serializer_output_never_replaces_existing_config(tmp_path, monk
         _, config = real_load(target)
         return BrokenDumper(), config
 
-    monkeypatch.setattr(utils, "_roundtrip_load", load)
+    monkeypatch.setattr(utils_files, "_roundtrip_load", load)
     with pytest.raises(ValueError, match="YAML"):
         atomic_config_replace(path, {"value": 2})
     assert path.read_text(encoding="utf-8") == original
