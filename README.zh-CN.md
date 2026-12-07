@@ -38,7 +38,7 @@ python3 --version
 python3 -m venv ~/.venvs/hermes-iot
 source ~/.venvs/hermes-iot/bin/activate
 python -m pip install --upgrade pip
-python -m pip install 'hermes-agent-iot[minimal]==0.23.1'
+python -m pip install 'hermes-agent-iot[minimal]==0.23.5'
 python -m pip check
 
 hermes-iot setup --profile minimal
@@ -78,7 +78,7 @@ hermes
 让 PyPI extra 与 setup profile 保持一致。例如：
 
 ```bash
-python -m pip install 'hermes-agent-iot[iot]==0.23.1'
+python -m pip install 'hermes-agent-iot[iot]==0.23.5'
 hermes-iot setup --profile iot
 ```
 
@@ -126,7 +126,7 @@ hermes-iot setup --profile iot
 
 ## 已发布版本与历史 Pi 2 硬件验证
 
-当前公开 PyPI 版本为 [`0.23.1`](https://pypi.org/project/hermes-agent-iot/0.23.1/)，[GitHub Release](https://github.com/matttest0080-prog/hermes-agent-iot/releases/tag/iot-v0.23.1)，详见[正式发布记录](docs/release-v0.23.1.md)。以下是 `0.22.2.post1` 的历史硬件记录，不代表当前 PyPI 版本：
+当前公开 PyPI 版本为 [`0.23.5`](https://pypi.org/project/hermes-agent-iot/0.23.5/)（= upstream `v0.23.5` 同步加 fork 修补），[GitHub Release](https://github.com/matttest0080-prog/hermes-agent-iot/releases/tag/iot-v0.23.5)，详见[正式发布记录](docs/release-v0.23.5.md)；`0.23.5` **尚未做 Pi 2 实机验收**。以下是 `0.22.2.post1` 的历史硬件记录，不代表当前 PyPI 版本：
 
 - PyPI: [`hermes-agent-iot 0.22.2.post1`](https://pypi.org/project/hermes-agent-iot/0.22.2.post1/)
 - Tag: `iot-v0.22.2.post1`
