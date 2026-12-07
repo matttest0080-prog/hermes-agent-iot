@@ -1920,20 +1920,22 @@ def _should_skip_fallback_candidate(agent, fb: dict, fb_key: tuple, fb_provider:
     return False
 
 
-def _update_fallback_context_compressor(agent) -> None:
+def _update_fallback_context_compressor(agent, context_length: int | None = None) -> None:
     """Point compression limits at the fallback model's context window (not the primary's),
     respecting the explicit model.context_length config override."""
     compressor = getattr(agent, "context_compressor", None)
     if not compressor:
         return
-    from agent.model_metadata import get_model_context_length
-    fb_context_length = get_model_context_length(
-        agent.model, base_url=agent.base_url,
-        api_key=agent.api_key if isinstance(agent.api_key, str) else "",  # callable (Entra ID) → probes need str
-        provider=agent.provider,
-        config_context_length=getattr(agent, "_config_context_length", None),
-        custom_providers=getattr(agent, "_custom_providers", None),
-    )
+    fb_context_length = context_length
+    if fb_context_length is None:
+        from agent.model_metadata import get_model_context_length
+        fb_context_length = get_model_context_length(
+            agent.model, base_url=agent.base_url,
+            api_key=agent.api_key if isinstance(agent.api_key, str) else "",  # callable (Entra ID) → probes need str
+            provider=agent.provider,
+            config_context_length=getattr(agent, "_config_context_length", None),
+            custom_providers=getattr(agent, "_custom_providers", None),
+        )
     compressor.update_model(  # callable api_key preserved → call_llm
         model=agent.model, context_length=fb_context_length, base_url=agent.base_url,
         api_key=getattr(agent, "api_key", ""), provider=agent.provider, api_mode=agent.api_mode,
@@ -1984,6 +1986,102 @@ def _rescope_fallback_extra_body(agent, old_model: str, old_provider: str, old_b
         logger.debug("Failed to resolve extra_body for fallback %s; keeping current: %s", agent.model, _eb_err)
 
 
+_FALLBACK_SNAPSHOT_SCALARS = (
+    "_fallback_activated", "_reasoning_echo_flag", "_use_prompt_caching", "_use_native_cache_layout",
+    "_credential_pool_entry_id", "requested_provider",
+)
+
+
+def _fallback_preconstruction_state(agent) -> dict[str, Any]:
+    """Everything a candidate's construction (provider routers, native-client factories) may touch.
+
+    Captured before the route is resolved so a candidate that is refused — or a bind that raises —
+    leaves nothing of itself on the agent. ``context_compressor`` is captured as a shallow copy of
+    its attributes, which is what its own ``update_model`` mutates."""
+    compressor = getattr(agent, "context_compressor", None)
+    return {
+        "model": agent.model,
+        "provider": agent.provider,
+        "client": getattr(agent, "client", None),
+        "credential_pool": getattr(agent, "_credential_pool", None),
+        "primary_runtime": getattr(agent, "_primary_runtime", None),
+        "transport_cache": getattr(agent, "_transport_cache", None),
+        "transport_cache_items": dict(getattr(agent, "_transport_cache", {}) or {}),
+        "client_kwargs": getattr(agent, "_client_kwargs", None),
+        "client_kwargs_items": dict(getattr(agent, "_client_kwargs", {}) or {}),
+        "compressor": dict(vars(compressor)) if compressor is not None else None,
+        "scalars": {name: getattr(agent, name, None) for name in _FALLBACK_SNAPSHOT_SCALARS},
+    }
+
+
+def _restore_fallback_preconstruction_state(agent, state: dict[str, Any]) -> None:
+    """Put back exactly what :func:`_fallback_preconstruction_state` captured."""
+    agent.model = state["model"]
+    agent.provider = state["provider"]
+    agent.client = state["client"]
+    agent._credential_pool = state["credential_pool"]
+    agent._primary_runtime = state["primary_runtime"]
+    # Restore the same objects (identity is part of the contract) with their captured contents:
+    # the binder clears/updates these in place, so a plain reference would restore them empty.
+    for attr, items_key in (("_transport_cache", "transport_cache_items"),
+                            ("_client_kwargs", "client_kwargs_items")):
+        current, items = getattr(agent, attr, None), state[items_key]
+        if isinstance(current, dict):
+            current.clear()
+            current.update(items)
+        else:
+            setattr(agent, attr, dict(items))
+    for name, value in state["scalars"].items():
+        setattr(agent, name, value)
+    compressor, saved = getattr(agent, "context_compressor", None), state["compressor"]
+    if compressor is not None and saved is not None:
+        vars(compressor).update(saved)
+
+
+def entry_context_length(entry: dict[str, Any]) -> int | None:
+    """The entry's own ``context_length`` pin, or None when it carries none.
+
+    A bool is not a length (``context_length: true`` must not read as 1), and a value that
+    cannot be read as a positive int means "no pin", not "reject the entry".
+    """
+    value = entry.get("context_length")
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        length = int(value)
+    except (TypeError, ValueError):
+        return None
+    return length if length > 0 else None
+
+
+def _candidate_pinned_context_length(entry, provider) -> int | None:
+    """The candidate's pinned context window (None when it carries no pin, or for MoA entries).
+
+    Only a pin is known before the binder moves the runtime: an unpinned candidate's window comes
+    from provider metadata that the binder resolves after the swap, as upstream does. A pin is how
+    a local endpoint without discoverable metadata keeps its window.
+    """
+    if provider == "moa":
+        return None
+    return entry_context_length(entry)
+
+
+def _candidate_context_floor_rejection(agent, model: str, context_length: int | None) -> str | None:
+    """Why a candidate window cannot hold the tool loop, else None.
+
+    A constrained profile may lower the default floor, but a fallback that still cannot hold the
+    tool loop must never be activated.
+    """
+    if context_length is None:
+        return None
+    from agent.model_metadata import get_minimum_tool_context_length, validate_tool_context_length
+    try:
+        validate_tool_context_length(model, context_length, get_minimum_tool_context_length(agent))
+    except ValueError as exc:
+        return str(exc)
+    return None
+
+
 def try_activate_fallback(agent, reason: FailoverReason | None = None, reset_at=None) -> bool:
     """Switch to the next fallback model/provider in the chain; False when exhausted. Swaps client,
     model slug and provider in place so the retry loop continues on the new backend; client
@@ -2008,8 +2106,25 @@ def try_activate_fallback(agent, reason: FailoverReason | None = None, reset_at=
             continue
 
         try:
-            from agent.route_binding import bind_route_entry
-            bound = bind_route_entry(agent, fb, fb_provider, fb_model)
+            from agent.route_binding import bind_route_entry, resolve_route_entry_client
+            # Snapshot before candidate construction: provider routers and native-client factories
+            # are allowed to touch live state and must remain transactional.
+            preconstruction = _fallback_preconstruction_state(agent)
+            route = resolve_route_entry_client(fb, fb_provider, fb_model)
+            context_length = _candidate_pinned_context_length(fb, fb_provider) if route.client is not None else None
+            # A candidate that cannot hold the tool loop must never be activated: decide before the
+            # binder moves the runtime, so a refused entry leaves nothing of itself on the agent.
+            rejection = _candidate_context_floor_rejection(agent, route.model, context_length)
+            if rejection is not None:
+                logger.warning("Fallback skip: %s", rejection)
+                try:
+                    route.client.close()
+                except Exception:
+                    logger.debug("Failed to close rejected fallback client", exc_info=True)
+                _restore_fallback_preconstruction_state(agent, preconstruction)
+                continue
+            bound = bind_route_entry(
+                agent, fb, fb_provider, fb_model, route=route, context_length=context_length)
             if bound is None:
                 logger.warning("Fallback to %s failed: provider not configured", fb_provider)
                 unavailable.add(fb_key)
@@ -2042,6 +2157,7 @@ def try_activate_fallback(agent, reason: FailoverReason | None = None, reset_at=
         except Exception as e:
             if fb_provider == "nous":
                 unavailable.add(fb_key)
+            _restore_fallback_preconstruction_state(agent, preconstruction)
             logger.error("Failed to activate fallback %s: %s", fb_model, e)
             continue  # try next in chain
 

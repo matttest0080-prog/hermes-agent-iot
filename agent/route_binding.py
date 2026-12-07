@@ -61,7 +61,8 @@ def resolve_route_entry_client(entry: dict[str, Any], provider: str, model: str,
 
 
 def bind_route_entry(agent: Any, entry: dict[str, Any], provider: str, model: str, *,
-                     commit_pool_choice: bool = True) -> Optional[tuple[str, str]]:
+                     commit_pool_choice: bool = True, route: Any = None,
+                     context_length: int | None = None) -> Optional[tuple[str, str]]:
     """Swap ``agent`` onto ``entry`` (a fallback-chain-shaped dict). Returns ``(old_model,
     old_provider)``, or None when the provider has no usable client. Sets ``_fallback_activated``
     so the next turn's ``restore_primary_runtime`` reverts it; raises on a failed swap.
@@ -72,7 +73,10 @@ def bind_route_entry(agent: Any, entry: dict[str, Any], provider: str, model: st
         _reresolve_fallback_reasoning_config, _rescope_fallback_extra_body, _update_fallback_context_compressor,
     )
     # raw_codex=True: the main agent needs direct responses.stream() access for Codex providers.
-    route = resolve_route_entry_client(entry, provider, model)
+    # ``route`` may arrive pre-resolved: the fallback path validates the candidate's context window
+    # before committing, and resolving twice would build (and leak) a second client.
+    if route is None:
+        route = resolve_route_entry_client(entry, provider, model)
     client, model, api_mode_explicit, api_mode = route.client, route.model, route.api_mode_explicit, route.api_mode
     if client is None:
         return None
@@ -93,8 +97,9 @@ def bind_route_entry(agent: Any, entry: dict[str, Any], provider: str, model: st
     save_primary_route_verdicts(agent)  # before the swap: stamped with the endpoint that earned them
     old_model, old_provider, old_base_url = agent.model, agent.provider, agent.base_url
     # Clear the per-config context_length override so the new model's own context window is
-    # resolved instead of the previous model's stale value (#22387).
-    agent._config_context_length = None
+    # resolved instead of the previous model's stale value (#22387) — unless the chain entry pins
+    # one, which is how a local endpoint without discoverable metadata keeps its window.
+    agent._config_context_length = context_length
     agent.model, agent.provider, agent.requested_provider = model, provider, provider
     agent.base_url, agent.api_mode = base_url, api_mode
     # reasoning_content echo opt-in travels with the active provider; restore_primary_runtime reverts it.
@@ -119,7 +124,7 @@ def bind_route_entry(agent: Any, entry: dict[str, Any], provider: str, model: st
     agent._use_prompt_caching, agent._use_native_cache_layout = agent._anthropic_prompt_cache_policy(
         provider=provider, base_url=base_url, api_mode=api_mode, model=model)
     agent._ensure_lmstudio_runtime_loaded()  # LM Studio: preload before probing context length
-    _update_fallback_context_compressor(agent)
+    _update_fallback_context_compressor(agent, context_length=context_length)
     _reresolve_fallback_reasoning_config(agent)
     _rescope_fallback_extra_body(agent, old_model, old_provider, old_base_url)
     if commit_pool_choice and choice is not None:

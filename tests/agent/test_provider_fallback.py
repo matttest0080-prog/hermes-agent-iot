@@ -180,45 +180,33 @@ class TestFallbackChainAdvancement:
             assert agent.model == "gpt-4o"
 
     def test_skips_candidate_below_profile_context_floor_without_runtime_pollution(self):
+        # A pinned window below the tool-loop floor is refused before the binder moves the
+        # runtime, so a rejected entry leaves nothing of itself on the agent.
         fbs = [
-            {"provider": "openai", "model": "tiny-context"},
-            {"provider": "zai", "model": "large-enough"},
+            {"provider": "openai", "model": "tiny-context", "context_length": 1_024},
+            {"provider": "zai", "model": "large-enough", "context_length": 8_192},
         ]
         agent = _make_agent(fallback_model=fbs)
         agent._minimum_tool_context_length = 2_048
-        original_model = agent.model
-        original_provider = agent.provider
-        original_client = agent.client
-        original_pool = agent._credential_pool
-        original_context = agent.context_compressor.context_length
-        original_prompt_cache = agent._use_prompt_caching
+        tiny = _mock_client("https://tiny.example/v1")
+        large = _mock_client("https://large.example/v1")
         probes = []
 
-        def context_for_candidate(model, **_kwargs):
-            probes.append(model)
-            if model == "large-enough":
-                assert agent.model == original_model
-                assert agent.provider == original_provider
-                assert agent.client is original_client
-                assert agent._credential_pool is original_pool
-                assert agent.context_compressor.context_length == original_context
-                assert agent._use_prompt_caching == original_prompt_cache
-                return 8_192
-            return 1_024
+        def no_metadata_probe(*_args, **_kwargs):
+            probes.append("probed")
+            raise AssertionError("a pinned window must not probe provider metadata")
 
         with (
             patch(
                 "agent.auxiliary_client.resolve_provider_client",
-                side_effect=[
-                    (_mock_client("https://tiny.example/v1"), "tiny-context"),
-                    (_mock_client("https://large.example/v1"), "large-enough"),
-                ],
+                side_effect=[(tiny, "tiny-context"), (large, "large-enough")],
             ),
-            patch("agent.model_metadata.get_model_context_length", side_effect=context_for_candidate),
+            patch("agent.model_metadata.get_model_context_length", side_effect=no_metadata_probe),
         ):
             assert agent._try_activate_fallback() is True
 
-        assert probes == ["tiny-context", "large-enough"]
+        assert probes == []
+        tiny.close.assert_called_once_with()
         assert agent.model == "large-enough"
         assert agent.provider == "zai"
         assert agent.context_compressor.context_length == 8_192
@@ -274,7 +262,7 @@ class TestFallbackChainAdvancement:
         assert agent._fallback_index == 1
 
     def test_rejected_candidate_restores_preconstruction_mutations_and_closes_owned_client(self):
-        fbs = [{"provider": "openai", "model": "tiny-context"}]
+        fbs = [{"provider": "openai", "model": "tiny-context", "context_length": 1_024}]
         agent = _make_agent(fallback_model=fbs)
         agent._minimum_tool_context_length = 2_048
         agent._reasoning_echo_flag = True
@@ -284,12 +272,9 @@ class TestFallbackChainAdvancement:
             agent._reasoning_echo_flag = False
             return candidate, "tiny-context"
 
-        with (
-            patch(
-                "agent.auxiliary_client.resolve_provider_client",
-                side_effect=construct_candidate,
-            ),
-            patch("agent.model_metadata.get_model_context_length", return_value=1_024),
+        with patch(
+            "agent.auxiliary_client.resolve_provider_client",
+            side_effect=construct_candidate,
         ):
             assert agent._try_activate_fallback() is False
 
