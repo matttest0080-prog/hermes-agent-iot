@@ -125,11 +125,11 @@ minimumReleaseAgeExclude:
   - assistant-stream@0.3.31  # fork .npmrc min-release-age-exclude=assistant-stream: assistant UI streaming client, released in lockstep with @assistant-ui
   - brace-expansion@5.0.12  # fork .npmrc min-release-age-exclude=brace-expansion: tree-wide security pin
   - concurrently@10.0.6  # fork .npmrc min-release-age-exclude=concurrently: dev runner the TUI scripts pin
-  - cross-spawn@7.1.0  # GHSA-ghv9-86vm-4v8m (9.2, .bat command injection on Windows); 7.1.0 released 2026-11-28, inside the 14-day gate
+  - cross-spawn@7.1.1  # GHSA-mxfr-rg9v-vp3c (successor to the 7.1.0 fix)
+  - glob@7.2.3  # GHSA-c6wh-w8c3-cv3g (absolute ignore-pattern bypass) — see the osv-scanner.toml entry
   - dompurify@3.5.1  # GHSA-hrxw-jjj6-2g2j / GHSA-qm7q-q8h9-jg8q (SAFE_FOR_TEMPLATES bypass); 3.5.1 released 2026-11-22, inside the 14-day gate
   - eslint@10.12.0  # fork .npmrc min-release-age-exclude=eslint: lint engine pinned exactly by the tree
   - fast-uri@3.1.9  # fork .npmrc min-release-age-exclude=fast-uri: security pin (uri parser)
-  - glob@7.2.3  # fork .npmrc min-release-age-exclude=glob: glob 14 override target (CVE fix)
   - http-cache-semantics@4.3.0  # fork .npmrc min-release-age-exclude=http-cache-semantics: security pin (HTTP cache)
   - ip-address@10.7.4  # fork .npmrc min-release-age-exclude=ip-address: security pin (address parser)
   - js-yaml@4.3.2  # fork .npmrc min-release-age-exclude=js-yaml: security pin for the YAML readers
@@ -145,7 +145,7 @@ minimumReleaseAgeExclude:
   - simple-git@4.0.2  # fork .npmrc min-release-age-exclude=simple-git: security pin (git wrapper)
   - source-map-js@1.2.2  # fork .npmrc min-release-age-exclude=source-map-js: source map parser pinned by the bundler
   - tar@7.5.24  # GHSA-ph3c-p786-j4rp fixed here; 16 further tar advisories only list 8.0.x, and tar 8 breaks node-gyp 12.4.0 (TypeError: extract needs input or file), so the major bump waits on node-gyp/app-builder-lib
-  - minimatch@11.0.8  # GHSA-cf2h-pxjq-68xw / GHSA-c859-jr93-m5j4 (quadratic compile time, escape mismatch); released 2026-11-11
+  - minimatch@11.0.10  # GHSA-pgmr-8h6h-x8vv / GHSA-w3gc-668g-rf8f
   - undici@6.29.1  # fork .npmrc min-release-age-exclude=undici: security pin (HTTP client), two majors pinned
   - undici@7.30.1  # fork .npmrc min-release-age-exclude=undici: security pin (HTTP client), two majors pinned
   - vite@8.3.4  # fork .npmrc min-release-age-exclude=vite: bundler pinned with rolldown
@@ -164,7 +164,7 @@ overrides:
   # Every v0.23.1 consumer of the affected band resolves to the vendored copy.
   'minimatch@<11': link:vendor/minimatch-compat-10.2.6
   # 11.0.1 is the first release that fixes the advisory; keep the >=11 band there.
-  'minimatch@>=11': 11.0.8
+  'minimatch@>=11': 11.0.10
   '@electron/osx-sign>isbinaryfile': 5.0.7
   lodash: 4.18.1
   yauzl: '^3.3.1'
@@ -187,7 +187,7 @@ overrides:
   baseline-browser-mapping: 2.11.0
   'browserslist@^4': 4.28.7
   'colord@^2': 2.9.4
-  'cross-spawn@<7.1.0': 7.1.0
+  'cross-spawn@<7.1.1': 7.1.1
   'fast-uri@^3': 3.1.9
   'joi@^18': 18.3.1
   'glob@>=9': 14.0.6

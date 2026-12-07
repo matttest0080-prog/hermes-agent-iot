@@ -6,7 +6,7 @@ settings:
 
 overrides:
   minimatch@<11: link:vendor/minimatch-compat-10.2.6
-  minimatch@>=11: 11.0.8
+  minimatch@>=11: 11.0.10
   '@electron/osx-sign>isbinaryfile': 5.0.7
   lodash: 4.18.1
   yauzl: ^3.3.1
@@ -29,7 +29,7 @@ overrides:
   baseline-browser-mapping: 2.11.0
   browserslist@^4: 4.28.7
   colord@^2: 2.9.4
-  cross-spawn@<7.1.0: 7.1.0
+  cross-spawn@<7.1.1: 7.1.1
   fast-uri@^3: 3.1.9
   joi@^18: 18.3.1
   glob@>=9: 14.0.6
@@ -3573,8 +3573,8 @@ packages:
     resolution: {integrity: sha512-mkLtJJcYbDCxEG7Js6eUnUNndWjyUZwJ3H7bErmmtOYU/Zb99DyUkpamuIZE0b3bhmJyZ7D90uS6f+CGxRRjOw==}
     engines: {node: '>= 10'}
 
-  cross-spawn@7.1.0:
-    resolution: {integrity: sha512-/PHUIV1x/hZLpJN8KmyV2aYkT8pll4RjQ59TmhwkL/9B4HdOtlBQ2pos6iB2cfVRzpGHk3HXlRa8sdVYrPjIYw==}
+  cross-spawn@7.1.1:
+    resolution: {integrity: sha512-5C1f5EJPk6MZcJQRmWrfv8T5Vo+9H/OIZTOJdrTAZlmQDeMdmZxMQD6IHJMkvmF253SajbDvJ8UHJy3xjj9tyA==}
     engines: {node: '>= 8'}
 
   css-tree@3.2.1:
@@ -5044,8 +5044,8 @@ packages:
     resolution: {integrity: sha512-OqbOk5oEQeAZ8WXWydlu9HJjz9WVdEIvamMCcXmuqUYjTknH/sqsWvhQ3vgwKFRR1HpjvNBKQ37nbJgYzGqGcg==}
     engines: {node: '>=6'}
 
-  minimatch@11.0.8:
-    resolution: {integrity: sha512-nFQuYSTVrGvysVBps5Ih+0BdnYFN/Cj3C816r6+p7yK+FHrVLGE4O4N9AFwykrlNlvM2HYt+Rad1Uiro6h88Ig==}
+  minimatch@11.0.10:
+    resolution: {integrity: sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==}
     engines: {node: 20 || >=22}
 
   minimist@1.2.8:
@@ -7515,11 +7515,11 @@ snapshots:
 
   '@malept/cross-spawn-promise@1.1.1':
     dependencies:
-      cross-spawn: 7.1.0
+      cross-spawn: 7.1.1
 
   '@malept/cross-spawn-promise@2.0.0':
     dependencies:
-      cross-spawn: 7.1.0
+      cross-spawn: 7.1.1
 
   '@malept/flatpak-bundler@0.4.0(supports-color@10.2.2)':
     dependencies:
@@ -9309,7 +9309,7 @@ snapshots:
       '@types/debug': 4.1.13
       builder-util-runtime: 10.0.0-alpha.5(supports-color@10.2.2)
       chalk: 4.1.2
-      cross-spawn: 7.1.0
+      cross-spawn: 7.1.1
       debug: 4.4.3(supports-color@10.2.2)
       fs-extra: 11.4.1
       http-proxy-agent: 7.0.2(supports-color@10.2.2)
@@ -9497,7 +9497,7 @@ snapshots:
   cross-env@10.1.0:
     dependencies:
       '@epic-web/invariant': 1.0.0
-      cross-spawn: 7.1.0
+      cross-spawn: 7.1.1
 
   cross-spawn-windows-exe@1.2.0:
     dependencies:
@@ -9505,7 +9505,7 @@ snapshots:
       is-wsl: 2.2.0
       which: 2.0.2
 
-  cross-spawn@7.1.0:
+  cross-spawn@7.1.1:
     dependencies:
       path-key: 3.1.1
       shebang-command: 2.0.0
@@ -10005,7 +10005,7 @@ snapshots:
       '@humanwhocodes/retry': 0.4.3
       '@types/estree': 1.0.9
       ajv: 6.15.0
-      cross-spawn: 7.1.0
+      cross-spawn: 7.1.1
       debug: 4.4.3(supports-color@10.2.2)
       escape-string-regexp: 4.0.0
       eslint-scope: 9.1.2
@@ -10242,7 +10242,7 @@ snapshots:
 
   glob@14.0.6:
     dependencies:
-      minimatch: 11.0.8
+      minimatch: 11.0.10
       minipass: 7.1.3
       path-scurry: 3.0.0
 
@@ -11340,7 +11340,7 @@ snapshots:
 
   mimic-fn@2.1.0: {}
 
-  minimatch@11.0.8:
+  minimatch@11.0.10:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.0.1
       brace-expansion: 5.0.12
