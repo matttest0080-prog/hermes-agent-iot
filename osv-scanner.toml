@@ -204,6 +204,26 @@ node-tar: PathReservations.getDirs() quadratic memoisation is reachable from a c
 Same fixed-version and build-path constraints as the node-tar block above.
 """
 
+[[IgnoredVulns]]
+id = "GHSA-9239-v992-p74f"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar: path/handling defect fixed only in 8.0.x.
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+ignoreUntil = 2027-06-30
+reason = """
+glob 7.2.3 is rimraf 2.6.3's copy (deprecated dev tooling, reached only from repo build
+scripts). OSV lists 14.0.6 as the fix, but 14 rewrites the API: forcing the <9 band to 14.0.6
+made rimraf 2 crash on any glob pattern (measured locally 2026-12-07), so the bump needs
+rimraf 3+ first — out of scope for a lockfile-only fix. The patterns rimraf receives here come
+from this repo's own scripts, never from untrusted input, so the bypass this advisory describes
+is not reachable. Remove as soon as rimraf 2 leaves the tree.
+"""
+
 # braces (CVE-2026-93687) is the corresponding entry for
 # website/package-lock.json and lives in website/osv-scanner.toml, because this
 # config does not reach that directory.
