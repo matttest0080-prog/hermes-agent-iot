@@ -52,7 +52,7 @@ with a packaged default config; the latter isolate running Hermes instances.
 
 PyPI users install exactly one public extra into a virtual environment, then
 apply its config without invoking pip. The current published PyPI release is
-[`0.23.1`](https://pypi.org/project/hermes-agent-iot/0.23.1/); see the [release record](docs/release-v0.23.1.md). Earlier source and wheel-candidate tests below record their exact versions and scope:
+[`0.23.5`](https://pypi.org/project/hermes-agent-iot/0.23.5/); see the [release record](docs/release-v0.23.5.md). `0.23.5` has no Pi 2 hardware test yet — the records below describe earlier versions. Earlier source and wheel-candidate tests below record their exact versions and scope:
 
 ```bash
 python3 --version  # must be >=3.11,<3.15
@@ -60,7 +60,7 @@ python3 -m venv ~/.venvs/hermes-iot
 source ~/.venvs/hermes-iot/bin/activate
 
 python -m pip install --upgrade pip
-python -m pip install 'hermes-agent-iot[minimal]==0.23.1'
+python -m pip install 'hermes-agent-iot[minimal]==0.23.5'
 hermes-iot setup --profile minimal
 hermes-iot profile show
 python -m pip check

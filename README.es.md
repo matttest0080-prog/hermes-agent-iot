@@ -38,7 +38,7 @@ python3 --version
 python3 -m venv ~/.venvs/hermes-iot
 source ~/.venvs/hermes-iot/bin/activate
 python -m pip install --upgrade pip
-python -m pip install 'hermes-agent-iot[minimal]==0.23.1'
+python -m pip install 'hermes-agent-iot[minimal]==0.23.5'
 python -m pip check
 
 hermes-iot setup --profile minimal
@@ -78,7 +78,7 @@ hermes
 Mantén alineados el extra de PyPI y el perfil de setup. Por ejemplo:
 
 ```bash
-python -m pip install 'hermes-agent-iot[iot]==0.23.1'
+python -m pip install 'hermes-agent-iot[iot]==0.23.5'
 hermes-iot setup --profile iot
 ```
 
@@ -126,7 +126,7 @@ Este fork puede quedarse intencionalmente atrás del `main` upstream mientras se
 
 ## Versión publicada y validación histórica en Pi 2
 
-La versión actual publicada en PyPI es [`0.23.1`](https://pypi.org/project/hermes-agent-iot/0.23.1/), con [GitHub Release](https://github.com/matttest0080-prog/hermes-agent-iot/releases/tag/iot-v0.23.1); consulta el [registro de publicación](docs/release-v0.23.1.md). El siguiente registro corresponde a la validación histórica de `0.22.2.post1`, no a la versión actual de PyPI:
+La versión actual publicada en PyPI es [`0.23.5`](https://pypi.org/project/hermes-agent-iot/0.23.5/) (= upstream `v0.23.5` más los parches del fork), con [GitHub Release](https://github.com/matttest0080-prog/hermes-agent-iot/releases/tag/iot-v0.23.5); consulta el [registro de publicación](docs/release-v0.23.5.md). `0.23.5` **no se ha validado en hardware Pi 2**. El siguiente registro corresponde a la validación histórica de `0.22.2.post1`, no a la versión actual de PyPI:
 
 - PyPI: [`hermes-agent-iot 0.22.2.post1`](https://pypi.org/project/hermes-agent-iot/0.22.2.post1/)
 - Tag: `iot-v0.22.2.post1`
