@@ -26,7 +26,7 @@ strings it passes come from roarr's own log templates rather than from
 untrusted input. Remove as soon as a patched release exists.
 """
 
-# --- node-tar (17 advisories published 2026-12-01/02, all fixed only in tar 8) ---
+# --- node-tar (22 advisories published 2026-12-01/02 and 2026-12-07, all fixed only in tar 8) ---
 #
 # Shared rationale for every GHSA listed below; each block repeats only the
 # specific defect so the six-month re-check can be done entry by entry.
@@ -222,6 +222,24 @@ made rimraf 2 crash on any glob pattern (measured locally 2026-12-07), so the bu
 rimraf 3+ first — out of scope for a lockfile-only fix. The patterns rimraf receives here come
 from this repo's own scripts, never from untrusted input, so the bypass this advisory describes
 is not reachable. Remove as soon as rimraf 2 leaves the tree.
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-5qxq-cgm8-6j7r"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar: a deep symlink linkpath drives the quadratic getDirs path reservation into
+uncatchable heap exhaustion (CVE-2026-140119, published 2026-12-07).
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-343g-5v7x-x325"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar: an uncapped linkpath drives the same quadratic getDirs reservation into an
+uncatchable OOM (CVE-2026-140118, published 2026-12-07).
+Same fixed-version and build-path constraints as the node-tar block above.
 """
 
 # braces (CVE-2026-93687) is the corresponding entry for
