@@ -1,3 +1,5 @@
+# health: allow FILE_LINES -- the v0.23.6 window added 41 lines to this loop (2024 > 2000);
+# splitting it into a conversation_loop/ package is a follow-up, tracked rather than blocked here
 """The agent conversation loop — extracted from ``run_agent.AIAgent``.
 
 ``run_conversation(agent, ...)`` drives one user turn (model call, tool dispatch,

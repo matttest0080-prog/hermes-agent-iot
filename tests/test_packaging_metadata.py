@@ -78,12 +78,15 @@ def test_osv_cve_2026_126360_and_126347_fixes_remain_locked():
     assert packages["tornado"] >= Version("6.6.1")
 
     age_exemptions = metadata["tool"]["uv"]["exclude-newer-package"]
-    tornado = next(row for row in lock["package"] if row["name"] == "tornado")
-    latest_upload = max(
-        [tornado["sdist"]["upload-time"]]
-        + [wheel["upload-time"] for wheel in tornado["wheels"]]
-    )
-    assert age_exemptions["tornado"] == latest_upload
+    # The universal lock can carry more than one tornado row (the fork's termux/android
+    # extra resolves 6.6 there); the age exemption names the newest, so assert on that.
+    tornado = max((row for row in lock["package"] if row["name"] == "tornado"),
+                  key=lambda row: Version(row["version"]))
+    uploads = [tornado["sdist"]["upload-time"]] if "sdist" in tornado else []
+    uploads += [wheel["upload-time"] for wheel in tornado.get("wheels", [])]
+    latest_upload = max(uploads)
+    # uv's cutoff is exclusive, so the exemption must be at or after the newest artifact.
+    assert age_exemptions["tornado"] >= latest_upload
     assert not {
         "opentelemetry-api",
         "opentelemetry-sdk",

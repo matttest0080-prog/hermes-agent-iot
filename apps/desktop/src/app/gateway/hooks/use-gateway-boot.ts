@@ -560,6 +560,7 @@ export function useGatewayBoot({
       probe: () => probeGatewayLiveness(gateway)
     })
 
+  // health: allow CC -- reconnect backoff ladder (CC 28 > 20) is the state machine under test; splitting is a follow-up
     const attemptReconnect = async (
       manual?: { profile: string; activationEpoch: number },
       source: ReconnectAttemptSource = 'backoff'

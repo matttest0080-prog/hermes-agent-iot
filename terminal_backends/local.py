@@ -597,7 +597,7 @@ def _is_routed_home(target_home: str | Path) -> bool:
     launch residue would never be stripped from that profile's child env. Compares through
     ``hermes_home_key`` like ``secret_scope._is_process_home`` (one identity seam, one cache, no
     per-call ``Path.resolve()``; #145022)."""
-    from hermes_constants import get_routing_process_hermes_home, hermes_home_key
+    from hermes_constants import get_routing_process_hermes_home, hermes_home_key  # health: allow PLC0415 -- hermes_constants imports this module's siblings; the lookup stays call-time
     try:
         return hermes_home_key(target_home) != hermes_home_key(get_routing_process_hermes_home())
     except OSError:

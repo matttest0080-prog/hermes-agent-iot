@@ -719,6 +719,11 @@ conflicts = [
   [{ extra = "modal" }, { extra = "vercel" }],
 ]
 override-dependencies = [
+  # Fork: transitive security pins, reverted by any `uv lock` that does not carry them
+  # (observed 2026-12-09 during the v0.23.6 sync). GHSA-3qgw-g8j9-rcg4 (semver ReDoS),
+  # and the filelock family fixed in 4.3.0.
+  "semver>=3.1.3",
+  "filelock>=4.3.0",
   # discord.py's latest published version, 2.7.1, pins pynacl at <1.6. however, pynacl 1.5.0 has known vulnerabilities.
   # discord.py has updated pynacl to 1.6 on `main`, but has not yet published a patch release.
   # so, we force-override this to pynacl 1.6. here.
@@ -791,6 +796,7 @@ exclude-newer = "14 days"
 
 [tool.uv.exclude-newer-package]
 agent-client-protocol = false
+semver = false  # fork: GHSA-3qgw-g8j9-rcg4 fix (3.1.3) ships inside the 14-day quarantine
 ai-edge-litert = false
 aiohttp = false
 aiohttp-socks = false
@@ -805,7 +811,8 @@ brotlicffi = false
 filelock = false
 msgpack = false
 # CVE-2026-126347: permit Tornado 6.6.1 artifacts only; later releases keep the 14-day age gate.
-tornado = "2026-11-09T21:09:22.71Z"
+tornado = "2026-11-10T00:00:00Z"  # a hair after the sdist upload time: uv's cutoff is exclusive, so the exact date hid 6.6.1 from the android split
+
 # Reviewed compatibility post-release for critical GHSA-8g5g-8vmr-9782.
 # Registry artifact hashes, source and identity-only runtime changes are
 # recorded in docs/browser-harness-compat.md; do not exempt unrelated packages.
