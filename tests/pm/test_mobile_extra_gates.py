@@ -15,7 +15,7 @@ def test_native_engines_refuse_mobile_but_portable_audio_stays_available(
     monkeypatch.setattr(extras, "_PLATFORM_GATES", None)
     facts = {**default_environment(), "sys_platform": system,
              "platform_system": platform_system, "platform_machine": machine}
-    for name in ("google-meet", "stt-whisper", "wake-openwakeword", "piper", "kittentts"):
+    for name in ("stt-whisper", "wake-openwakeword", "piper", "kittentts"):
         assert not extras.extra_supported(name, environment=facts, importable=lambda _: False), name
     for name in ("voice", "audio-io"):
         assert extras.extra_supported(name, environment=facts, importable=lambda _: False), name

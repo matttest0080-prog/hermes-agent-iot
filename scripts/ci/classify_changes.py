@@ -442,7 +442,7 @@ _SHARED_HUBS = frozenset({
     "persistence_assembly.py",
     "agent/__init__.py",
     "cron/jobs.py",
-    "tools/environments/local.py",
+    "terminal_backends/local.py",  # moved from tools/environments/local.py (v0.23.6); the shim there has few importers
     # Desktop lane only (the upgrade lane owns these outright):
     "hermes_constants.py",
     "gateway/status.py",

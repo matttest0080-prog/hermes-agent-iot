@@ -4,7 +4,7 @@ import os
 import pytest
 
 from agent.session_client_env import client_env_scope
-from tools.environments import local
+from terminal_backends import local
 
 
 @pytest.mark.parametrize("client_env,local_attach", [(None, True), ({}, True), ({"PATH": "client"}, True), ({}, False)])

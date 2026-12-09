@@ -35,6 +35,7 @@ def _make_fake_agent():
     agent._transport_cache = {}
     agent._custom_providers = []
     agent._ensure_lmstudio_runtime_loaded = lambda _ctx: None
+    agent._reconcile_credits_after_switch = lambda: None  # real agents carry it; switch_model calls it inside the try
     agent._lmstudio_load_was_unverified = lambda _ctx: False
     agent._effective_lmstudio_context_length = lambda configured, _runtime: configured
     agent._anthropic_prompt_cache_policy = lambda **_kwargs: (False, False)

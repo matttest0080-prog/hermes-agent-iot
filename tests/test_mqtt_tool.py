@@ -480,7 +480,7 @@ class MQTTToolTests(unittest.TestCase):
         self.assertIsNone(mqtt_tool._subscription_rejection([code]))
 
     def test_mqtt_toolset_is_resolvable(self) -> None:
-        from toolsets import resolve_toolset
+        from tools.toolsets import resolve_toolset
 
         self.assertCountEqual(
             resolve_toolset("mqtt"),

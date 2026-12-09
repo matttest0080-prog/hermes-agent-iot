@@ -116,7 +116,8 @@ def _locked_closure(extras) -> set[str]:
     """Package names uv.lock resolves for these hermes-agent extras (markers ignored: a superset)."""
     lock = tomllib.loads((Path(__file__).resolve().parents[2] / "uv.lock").read_text(encoding="utf-8-sig"))
     packages = {package["name"]: package for package in lock["package"]}
-    todo = [dep for extra in extras for dep in packages["hermes-agent"]["optional-dependencies"][extra]]
+    project = next(package for package in lock["package"] if package.get("source") == {"editable": "."})
+    todo = [dep for extra in extras for dep in project["optional-dependencies"][extra]]
     seen: set[tuple[str, tuple[str, ...]]] = set()
     while todo:
         dep = todo.pop()
