@@ -138,6 +138,7 @@ def test_followers_survive_compression_and_restart_in_order_exactly_once(tmp_pat
             else:
                 raise AssertionError('automatic compression never published')
             compacting = params
+            before['pressure_turns'] = i + 1
             children = rows('SELECT id FROM sessions WHERE parent_session_id=?', (sid,))
             assert len(children) == 1, children
             receipts = {compacting['input_id']: accepted['admission_id']}
@@ -198,7 +199,18 @@ def test_followers_survive_compression_and_restart_in_order_exactly_once(tmp_pat
             wire = next(r['wire'] for r in peer.requests if r['text'] == name)
             # protect_first_n keeps PRESSURE_0 verbatim; the compacted middle is only inside the summary.
             turns = [str(m.get('content', '')) for m in json.loads(wire)]
-            assert 'SUMMARY_RETAINED_FACTS' in wire and not any(t.startswith('PRESSURE_1 ') for t in turns), name
+            # The follower must run on the transcript the compression actually committed: the summary
+            # is there, the head stays verbatim (protect_first_n), and no pressure turn survives that
+            # the committed transcript did not keep in its retained tail. Asserting PRESSURE_1's
+            # absence outright encoded how many turns a slow machine needed to reach threshold_tokens
+            # (a fast runner compacted one turn earlier and kept PRESSURE_1 in protect_last_n=2).
+            kept = {str(c)[:12] for _, _, c in before['compacted'] if str(c).startswith('PRESSURE_')}
+            assert 'SUMMARY_RETAINED_FACTS' in wire, name
+            assert {t[:12] for t in turns if t.startswith('PRESSURE_')} <= kept, (name, kept)
+            assert any(t.startswith('PRESSURE_0 ') for t in turns), name
+            # Compression must have dropped at least one pressure turn: otherwise this journey
+            # would assert the followers ran on a transcript nothing was summarized out of.
+            assert len(kept) < before['pressure_turns'], (name, kept, before['pressure_turns'])
         settled = admissions()
         assert {r['target_session_id'] for r in settled} == {sid}
         assert [r['request_id'] for r in settled][-3:] == list(FOLLOWERS)
