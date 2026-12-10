@@ -10,7 +10,7 @@
     "postinstall": "node patch-spectrum-mixed-attachments.mjs"
   },
   "engines": {
-    "node": ">=18.17"
+    "node": ">=20.19"
   },
   "dependencies": {
     "spectrum-ts": "12.10.1"
@@ -24,6 +24,7 @@
     "@opentelemetry/exporter-logs-otlp-http": "0.223.0",
     "@opentelemetry/core": "2.12.0",
     "zod": "4.6.7",
-    "@grpc/grpc-js": "1.14.5"
+    "@grpc/grpc-js": "1.14.5",
+    "css-what": "8.1.0"
   }
 }
