@@ -73,7 +73,7 @@
     "websocket-driver": "0.8.3",
     "source-map-js": "1.2.2",
     "webpack-dev-middleware": "7.4.6",
-    "minimatch@<11": "11.0.8"
+    "minimatch@<11": "11.0.10"
   },
   "browserslist": {
     "production": [

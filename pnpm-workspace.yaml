@@ -4,8 +4,17 @@ packages:
   - ui-tui/packages/*
   - web
   - tests-js
+  # The vendored minimatch lives under vendor/ so the `link:` override has a real dependency graph.
+  # A plain `link:` to a directory pnpm does not know as a project installs nothing for it: its
+  # brace-expansion dependency then never reaches disk and `require('minimatch')` fails at runtime.
+  - vendor/minimatch-compat-*
 
 engineStrict: true
+
+# IoT fork: the equivalent of npm's `allow-remote=root`. Root dependencies may still resolve to
+# a remote tarball, but a *transitive* dependency may not — that was the fork's EALLOWREMOTE
+# line before the pnpm migration, and `ERR_PNPM_EXOTIC_SUBDEP` is now what enforces it.
+blockExoticSubdeps: true
 
 # The pnpm pin lives in pm/lock.json. The root preinstall and scripts/build/node-deps.mjs refuse
 # any other pnpm; root engines.pnpm (^12) makes pnpm <= 11 refuse even without scripts. A re-pin
@@ -34,31 +43,174 @@ minimumReleaseAge: 20160
 # file on users' machines.
 minimumReleaseAgeExclude:
   - electron@44.10.2  # CVE-2026-111497 (Node2Shell, CISA KEV): 44.9.3 bundles vulnerable Node 24.22.0; 44.10.2 bundles 24.22.2
+  - '@assistant-ui/core@0.2.23'  # fork .npmrc min-release-age-exclude=@assistant-ui/*: desktop assistant UI takes its own family releases the day CI validates them
+  - '@assistant-ui/react-streamdown@0.3.7'  # fork .npmrc min-release-age-exclude=@assistant-ui/*: desktop assistant UI takes its own family releases the day CI validates them
+  - '@assistant-ui/react@0.14.29'  # fork .npmrc min-release-age-exclude=@assistant-ui/*: desktop assistant UI takes its own family releases the day CI validates them
+  - '@assistant-ui/store@0.2.22'  # fork .npmrc min-release-age-exclude=@assistant-ui/*: desktop assistant UI takes its own family releases the day CI validates them
+  - '@assistant-ui/tap@0.9.8'  # fork .npmrc min-release-age-exclude=@assistant-ui/*: desktop assistant UI takes its own family releases the day CI validates them
+  - '@eslint/config-array@0.23.5'  # fork .npmrc min-release-age-exclude=@eslint/*: lint rule fixes must land with the eslint major the tree pins
+  - '@eslint/config-helpers@0.7.0'  # fork .npmrc min-release-age-exclude=@eslint/*: lint rule fixes must land with the eslint major the tree pins
+  - '@eslint/core@1.2.1'  # fork .npmrc min-release-age-exclude=@eslint/*: lint rule fixes must land with the eslint major the tree pins
+  - '@eslint/js@9.39.5'  # fork .npmrc min-release-age-exclude=@eslint/*: lint rule fixes must land with the eslint major the tree pins
+  - '@eslint/object-schema@3.0.5'  # fork .npmrc min-release-age-exclude=@eslint/*: lint rule fixes must land with the eslint major the tree pins
+  - '@eslint/plugin-kit@0.7.3'  # fork .npmrc min-release-age-exclude=@eslint/*: lint rule fixes must land with the eslint major the tree pins
+  - '@radix-ui/number@1.1.3'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/primitive@1.1.7'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-accessible-icon@1.1.16'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-accordion@1.2.21'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-alert-dialog@1.1.24'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-arrow@1.1.16'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-aspect-ratio@1.1.16'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-avatar@1.2.7'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-checkbox@1.3.12'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-collapsible@1.1.21'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-collection@1.1.16'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-compose-refs@1.1.5'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-context-menu@2.3.8'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-context@1.2.2'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-dialog@1.2.0'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-direction@1.1.5'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-dismissable-layer@1.1.20'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-dropdown-menu@2.1.25'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-focus-guards@1.1.6'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-focus-scope@1.2.0'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-form@0.2.0'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-hover-card@1.1.24'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-id@1.1.4'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-label@2.1.16'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-menu@2.1.25'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-menubar@1.1.25'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-navigation-menu@1.3.0'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-one-time-password-field@0.1.17'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-password-toggle-field@0.1.12'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-popover@1.2.0'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-popper@1.3.8'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-portal@1.1.18'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-presence@1.1.11'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-primitive@2.1.11'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-progress@1.1.17'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-radio-group@1.4.8'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-roving-focus@1.1.20'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-scroll-area@1.3.0'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-select@2.3.8'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-separator@1.1.16'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-slider@1.5.0'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-slot@1.4.0'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-switch@1.3.8'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-tabs@1.1.22'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-toast@1.2.24'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-toggle-group@1.1.20'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-toggle@1.1.19'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-toolbar@1.1.20'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-tooltip@1.3.0'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-use-callback-ref@1.1.4'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-use-controllable-state@1.2.6'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-use-effect-event@0.0.5'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-use-escape-keydown@1.1.5'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-use-is-hydrated@0.1.3'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-use-layout-effect@1.1.4'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-use-previous@1.1.4'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-use-rect@1.1.4'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-use-size@1.1.5'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/react-visually-hidden@1.2.12'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@radix-ui/rect@1.1.3'  # fork .npmrc min-release-age-exclude=@radix-ui/*: Radix primitives ship fixes the desktop UI needs before the 14-day window closes
+  - '@rolldown/plugin-babel@0.2.4'  # fork .npmrc min-release-age-exclude=@rolldown/*: rolldown/oxc prebuilt pairs only work when the family versions match
+  - '@rolldown/pluginutils@1.0.1'  # fork .npmrc min-release-age-exclude=@rolldown/*: rolldown/oxc prebuilt pairs only work when the family versions match
+  - '@simple-git/args-pathspec@1.0.4'  # fork .npmrc min-release-age-exclude=@simple-git/args-pathspec: simple-git family must move together with the simple-git override
+  - '@simple-git/argv-parser@2.0.1'  # fork .npmrc min-release-age-exclude=@simple-git/argv-parser: simple-git family must move together with the simple-git override
+  - '@vitest/mocker@4.1.12'  # fork .npmrc min-release-age-exclude=@vitest/mocker: must match the vitest version the workspaces pin
+  - '@xmldom/xmldom@0.8.15'  # fork .npmrc min-release-age-exclude=@xmldom/xmldom: XML parser fix carried by the fork's own advisory response
+  - '@xmldom/xmldom@0.9.12'  # fork .npmrc min-release-age-exclude=@xmldom/xmldom: XML parser fix carried by the fork's own advisory response
+  - assistant-cloud@0.1.37  # fork .npmrc min-release-age-exclude=assistant-cloud: assistant UI backend client, released in lockstep with @assistant-ui
+  - assistant-stream@0.3.31  # fork .npmrc min-release-age-exclude=assistant-stream: assistant UI streaming client, released in lockstep with @assistant-ui
+  - brace-expansion@5.0.12  # fork .npmrc min-release-age-exclude=brace-expansion: tree-wide security pin
+  - concurrently@10.0.6  # fork .npmrc min-release-age-exclude=concurrently: dev runner the TUI scripts pin
+  - cross-spawn@7.1.1  # GHSA-mxfr-rg9v-vp3c (successor to the 7.1.0 fix)
+  - glob@7.2.3  # GHSA-c6wh-w8c3-cv3g (absolute ignore-pattern bypass) — see the osv-scanner.toml entry
+  - dompurify@3.5.1  # GHSA-hrxw-jjj6-2g2j / GHSA-qm7q-q8h9-jg8q (SAFE_FOR_TEMPLATES bypass); 3.5.1 released 2026-11-22, inside the 14-day gate
+  - eslint@10.12.0  # fork .npmrc min-release-age-exclude=eslint: lint engine pinned exactly by the tree
+  - fast-uri@3.1.9  # fork .npmrc min-release-age-exclude=fast-uri: security pin (uri parser)
+  - http-cache-semantics@4.3.0  # fork .npmrc min-release-age-exclude=http-cache-semantics: security pin (HTTP cache)
+  - ip-address@10.7.4  # fork .npmrc min-release-age-exclude=ip-address: security pin (address parser)
+  - js-yaml@4.3.2  # fork .npmrc min-release-age-exclude=js-yaml: security pin for the YAML readers
+  - lightningcss@1.32.0  # fork .npmrc min-release-age-exclude=lightningcss: native CSS transformer pinned by the bundler
+  - lightningcss@1.33.0  # fork .npmrc min-release-age-exclude=lightningcss: native CSS transformer pinned by the bundler
+  - nanoid@3.3.20  # fork .npmrc min-release-age-exclude=nanoid: security pin shared by postcss and the UI
+  - nanoid@6.0.2  # fork .npmrc min-release-age-exclude=nanoid: security pin shared by postcss and the UI
+  - postcss@8.5.29  # fork .npmrc min-release-age-exclude=postcss: CSS pipeline pinned by the bundler
+  - radix-ui@1.7.0  # fork .npmrc min-release-age-exclude=radix-ui: Radix umbrella package, released in lockstep with @radix-ui/*
+  - safe-content-frame@0.0.25  # fork .npmrc min-release-age-exclude=safe-content-frame: assistant UI iframe sandbox, released in lockstep with @assistant-ui
+  - sanitize-html@2.18.1  # fork .npmrc min-release-age-exclude=sanitize-html: security pin (HTML sanitiser)
+  - shell-quote@1.12.0  # fork .npmrc min-release-age-exclude=shell-quote: security pin (shell quoting)
+  - simple-git@4.0.2  # fork .npmrc min-release-age-exclude=simple-git: security pin (git wrapper)
+  - source-map-js@1.2.2  # fork .npmrc min-release-age-exclude=source-map-js: source map parser pinned by the bundler
+  - tar@7.5.24  # GHSA-ph3c-p786-j4rp fixed here; 16 further tar advisories only list 8.0.x, and tar 8 breaks node-gyp 12.4.0 (TypeError: extract needs input or file), so the major bump waits on node-gyp/app-builder-lib
+  - minimatch@11.0.10  # GHSA-pgmr-8h6h-x8vv / GHSA-w3gc-668g-rf8f
+  - undici@6.29.1  # fork .npmrc min-release-age-exclude=undici: security pin (HTTP client), two majors pinned
+  - undici@7.30.1  # fork .npmrc min-release-age-exclude=undici: security pin (HTTP client), two majors pinned
+  - vite@8.3.4  # fork .npmrc min-release-age-exclude=vite: bundler pinned with rolldown
+  - vitest@4.1.12  # fork .npmrc min-release-age-exclude=vitest: test runner pinned across four workspaces
+  - zod@4.6.7  # fork .npmrc min-release-age-exclude=zod: schema validator pinned exactly by the tree
   - pele@1.13.0  # the desktop diagram swap was parity-checked on it (math labels need 1.8.0+)
-  - cross-spawn@7.1.2  # GHSA-ghv9-86vm-4v8m (critical) + GHSA-m6qr-m48x-3xhh fixed in 7.1.0, GHSA-w3gc-668g-rf8f in 7.1.1; 7.1.2 fixes 7.1.0's Windows batch-file regression
-  - dompurify@3.5.0  # GHSA-hrxw-jjj6-2g2j (high, SAFE_FOR_TEMPLATES bypass); no 3.4.x fix will ship
-  - tar@7.5.24  # GHSA-ph3c-p786-j4rp (high, non-finite PAX size); the other tar advisories need 8.x
+  - cross-spawn@7.1.2  # GHSA-ghv9-86vm-4v8m + GHSA-m6qr-m48x-3xhh + GHSA-w3gc-668g-rf8f (from upstream v1.0.0)
+  - dompurify@3.5.0  # GHSA-hrxw-jjj6-2g2j (from upstream v1.0.0)
 
 overrides:
+  # IoT fork: GHSA-g3hv-75wg-m249 / CVE-2026-118764 (minimatch globparts amplification) is
+  # fixed in upstream 11.0.1 and still open in every release below it. 11.0.1 dropped `makeRe`,
+  # which old consumers here call, so the fork vendors the 10.x runtime with upstream 11.0.1's
+  # two bounds backported. One target for the whole `<11` band mirrors what the fork did before
+  # the pnpm migration (every consumer below 11 got the same 10.x-based compat): a real 9.x copy
+  # cannot coexist with the tree-wide brace-expansion 5.0.12 pin, because 9.x calls the module'
+  # default export, which 5.x does not provide.
+  # Every v0.23.1 consumer of the affected band resolves to the vendored copy.
+  'minimatch@<11': link:vendor/minimatch-compat-10.2.6
+  # 11.0.1 is the first release that fixes the advisory; keep the >=11 band there.
+  'minimatch@>=11': 11.0.10
   '@electron/osx-sign>isbinaryfile': 5.0.7
   lodash: 4.18.1
+  yauzl: '^3.3.1'
   protobufjs: '^8.7.1'
+  axios: 1.20.0
   brace-expansion: 5.0.12
-  dompurify: 3.5.0
-  katex: 0.19.0
+  mermaid: 11.16.1
+  dompurify: 3.5.1
+  electron: 44.10.2
+  http-cache-semantics: 4.3.0
   ip-address: 10.7.4
-  nanoid@^3: 3.3.20
-  nanoid@^6: 6.0.2
-  js-yaml@^4: 4.3.2
-  undici@^6: 6.29.1
-  undici@^7: 7.30.1
+  katex: 0.19.0
+  'nanoid@^3': 3.3.20
+  'nanoid@^6': 6.0.2
+  'js-yaml@^4': 4.3.2
+  '@simple-git/argv-parser': 2.0.1
+  '@vitest/mocker@^4': 4.1.12
+  '@xmldom/xmldom@^0.8': 0.8.15
+  '@xmldom/xmldom@^0.9': 0.9.12
+  baseline-browser-mapping: 2.11.0
+  'browserslist@^4': 4.28.7
+  'colord@^2': 2.9.4
+  'cross-spawn@<7.1.1': 7.1.1
+  'fast-uri@^3': 3.1.9
+  'joi@^18': 18.3.1
+  'glob@>=9': 14.0.6
+  'path-scurry@^3': 3.0.0
+  '@isaacs/nonrecursive-glob-match': 1.0.1
   postcss: 8.5.29
+  'postcss>nanoid': 3.3.20
   postcss-selector-parser: 7.1.6
-  tar: 7.5.24
+  'rolldown@^1': 1.2.1
+  'sanitize-html@^2': 2.18.1
+  shell-quote: 1.12.0
+  'ws@>=8': 8.23.0
+  simple-git: 4.0.2
   source-map-js: 1.2.2
-  yaml: 2.9.1
-  vitest: 4.1.12
-  '@vitest/mocker': 4.1.12
+  follow-redirects: 1.16.2
+  'zod@^4': 4.6.7
+  tar: 7.5.24
+  'undici@^6': 6.29.1
+  'undici@^7': 7.30.1
+  'vitest@^4': 4.1.12
+  'yaml@^2': 2.9.1
 
 allowBuilds:
   unicode-animations: false
