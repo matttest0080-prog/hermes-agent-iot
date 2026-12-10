@@ -224,6 +224,24 @@ from this repo's own scripts, never from untrusted input, so the bypass this adv
 is not reachable. Remove as soon as rimraf 2 leaves the tree.
 """
 
+[[IgnoredVulns]]
+id = "GHSA-5qxq-cgm8-6j7r"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar: a deep symlink linkpath drives the quadratic getDirs path reservation into
+uncatchable heap exhaustion (CVE-2026-140119, published 2026-12-07).
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
+[[IgnoredVulns]]
+id = "GHSA-343g-5v7x-x325"
+ignoreUntil = 2027-06-30
+reason = """
+node-tar: an uncapped linkpath drives the same quadratic getDirs reservation into an
+uncatchable OOM (CVE-2026-140118, published 2026-12-07).
+Same fixed-version and build-path constraints as the node-tar block above.
+"""
+
 # braces (CVE-2026-93687) is the corresponding entry for
 # website/package-lock.json and lives in website/osv-scanner.toml, because this
 # config does not reach that directory.

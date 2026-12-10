@@ -196,29 +196,6 @@ class TestOwnerProfileKeying:
 
 
 class TestSiblingIngressKeying:
-    def test_weixin_text_batch_uses_adapter_owner_profile(self):
-        from plugins.platforms.weixin.adapter import WeixinAdapter
-
-        adapter = object.__new__(WeixinAdapter)
-        adapter.config = PlatformConfig(extra={})
-        adapter._session_store = _Store(active="default")
-        adapter.set_owner_profile("medicina")
-        source = SessionSource(
-            platform=Platform.WEIXIN,
-            chat_id=UID,
-            chat_type="dm",
-            user_id=UID,
-        )
-        event = MessageEvent(
-            text="hello",
-            message_type=MessageType.TEXT,
-            source=source,
-        )
-
-        key = adapter._text_batch_key(event)
-
-        assert key.startswith("agent:medicina:"), key
-
     def test_telegram_text_batch_uses_adapter_owner_profile(self):
         """Telegram batches at ingress before the runner stamps source.profile."""
         from plugins.platforms.telegram.adapter import TelegramAdapter

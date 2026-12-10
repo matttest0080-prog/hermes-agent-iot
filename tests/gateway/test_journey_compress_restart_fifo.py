@@ -36,7 +36,11 @@ class CompactingModel(BaseHTTPRequestHandler):
         text = next((m.get('content', '') for m in reversed(messages) if m['role'] == 'user'), '')
         if messages:
             self.server.requests.append({'model': body.get('model'), 'text': str(text), 'wire': wire})
-        if body.get('model') == 'original' and len(wire) > 50000:
+        # Deliberately far out of reach: an overflow 400 competes with the preflight token
+        # threshold and then decides the turn count on its own, which is what made the
+        # follower assertion below machine-dependent. The journey only needs the preflight
+        # compaction to rotate the transcript.
+        if body.get('model') == 'original' and len(wire) > 200000:
             payload = json.dumps({'error': {'message': "This model's maximum context length is 64000 tokens. "
                                                        'However, your messages resulted in 70000 tokens.',
                                             'type': 'invalid_request_error', 'code': 'context_length_exceeded'}}).encode()
@@ -87,7 +91,12 @@ def test_followers_survive_compression_and_restart_in_order_exactly_once(tmp_pat
         'model': {'provider': 'custom', 'default': 'original', 'base_url': url, 'context_length': 64000},
         'auxiliary': {'title_generation': {'enabled': False},
                       'compression': {'provider': 'custom', 'model': 'summary', 'base_url': url}},
-        'compression': {'protect_first_n': 1, 'protect_last_n': 2, 'threshold_tokens': 12000,
+        'compression': {'protect_first_n': 1, 'protect_last_n': 2, # 24000 (upstream: 12000): the preflight pass must fire only after enough pressure
+                        # turns that PRESSURE_1 falls outside protect_first_n=1 + the retained
+                        # tail. At 12000 a slower token estimate compacted after 4 turns, kept
+                        # all four verbatim, and the follower assertion failed (2026-12-08..09 CI,
+                        # five runs: AssertionError: FOLLOWER_1).
+                        'threshold_tokens': 24000,
                         'threshold': 0.5, 'in_place': False},
         'platform_toolsets': {'cli': []}}))
     (home / 'models_dev_cache.json').write_text(json.dumps({'custom': {'id': 'custom', 'models': {
@@ -138,6 +147,7 @@ def test_followers_survive_compression_and_restart_in_order_exactly_once(tmp_pat
             else:
                 raise AssertionError('automatic compression never published')
             compacting = params
+            before['pressure_turns'] = i + 1
             children = rows('SELECT id FROM sessions WHERE parent_session_id=?', (sid,))
             assert len(children) == 1, children
             receipts = {compacting['input_id']: accepted['admission_id']}
@@ -198,7 +208,18 @@ def test_followers_survive_compression_and_restart_in_order_exactly_once(tmp_pat
             wire = next(r['wire'] for r in peer.requests if r['text'] == name)
             # protect_first_n keeps PRESSURE_0 verbatim; the compacted middle is only inside the summary.
             turns = [str(m.get('content', '')) for m in json.loads(wire)]
-            assert 'SUMMARY_RETAINED_FACTS' in wire and not any(t.startswith('PRESSURE_1 ') for t in turns), name
+            # The follower must run on the transcript the compression actually committed: the summary
+            # is there, the head stays verbatim (protect_first_n), and no pressure turn survives that
+            # the committed transcript did not keep in its retained tail. Asserting PRESSURE_1's
+            # absence outright encoded how many turns a slow machine needed to reach threshold_tokens
+            # (a fast runner compacted one turn earlier and kept PRESSURE_1 in protect_last_n=2).
+            kept = {str(c)[:12] for _, _, c in before['compacted'] if str(c).startswith('PRESSURE_')}
+            assert 'SUMMARY_RETAINED_FACTS' in wire, name
+            assert {t[:12] for t in turns if t.startswith('PRESSURE_')} <= kept, (name, kept)
+            assert any(t.startswith('PRESSURE_0 ') for t in turns), name
+            # Compression must have dropped at least one pressure turn: otherwise this journey
+            # would assert the followers ran on a transcript nothing was summarized out of.
+            assert len(kept) < before['pressure_turns'], (name, kept, before['pressure_turns'])
         settled = admissions()
         assert {r['target_session_id'] for r in settled} == {sid}
         assert [r['request_id'] for r in settled][-3:] == list(FOLLOWERS)

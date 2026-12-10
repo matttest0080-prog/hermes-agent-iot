@@ -5,6 +5,7 @@ import subprocess
 import sys
 
 import pytest
+from tests.fixtures.child_env import hermes_child_env
 
 
 @pytest.mark.parametrize("argv", [[], ["chat"], ["-z", "hello"]])
@@ -22,7 +23,7 @@ def test_headless_first_run_exits_with_setup_guidance_before_gateway(tmp_path, a
     gh = tools / ("gh.cmd" if os.name == "nt" else "gh")
     gh.write_text("@exit /b 1\n" if os.name == "nt" else "#!/bin/sh\nexit 1\n", encoding="utf-8")
     gh.chmod(0o700)
-    env = {k: os.environ[k] for k in ("PATH", "LANG", "TZ") if k in os.environ}
+    env = hermes_child_env(("PATH", "LANG", "TZ"))
     # A host keyring-backed gh login must not make this no-executor fixture ready.
     env["PATH"] = str(tools) + os.pathsep + env.get("PATH", "")
     env.update(HOME=str(user), USERPROFILE=str(user), HERMES_HOME=str(home),
