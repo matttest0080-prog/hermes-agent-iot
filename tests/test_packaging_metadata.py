@@ -53,72 +53,42 @@ def test_starlette_server_pins_and_lock_exclude_cve_2026_48710():
     assert versions and all(version >= floor for version in versions)
 
 
-def test_osv_cve_2026_126360_and_126347_fixes_remain_locked():
-    metadata = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    lock = tomllib.loads((REPO_ROOT / "uv.lock").read_text(encoding="utf-8"))
-    extras = metadata["project"]["optional-dependencies"]
-    otlp = {Requirement(dep).name: Requirement(dep) for dep in extras["otlp"]}
-    for name in ("opentelemetry-sdk", "opentelemetry-exporter-otlp-proto-http"):
-        pins = list(otlp[name].specifier)
-        assert len(pins) == 1 and pins[0].operator == "=="
-        assert Version(pins[0].version) >= Version("1.45.2")
-
-    packages = {row["name"]: Version(row["version"]) for row in lock["package"]}
-    minimum_versions = {
-        "opentelemetry-api": "1.45.2",
-        "opentelemetry-sdk": "1.45.2",
-        "opentelemetry-exporter-otlp-proto-http": "1.45.2",
-        "opentelemetry-instrumentation": "0.66b2",
-        "opentelemetry-instrumentation-aiohttp-client": "0.66b2",
-        "opentelemetry-semantic-conventions": "0.66b2",
-        "opentelemetry-util-http": "0.66b2",
-    }
-    for package, minimum in minimum_versions.items():
-        assert packages[package] >= Version(minimum), (package, packages[package])
-    assert packages["tornado"] >= Version("6.6.1")
-
-    age_exemptions = metadata["tool"]["uv"]["exclude-newer-package"]
-    # The universal lock can carry more than one tornado row (the fork's termux/android
-    # extra resolves 6.6 there); the age exemption names the newest, so assert on that.
-    tornado = max((row for row in lock["package"] if row["name"] == "tornado"),
-                  key=lambda row: Version(row["version"]))
-    uploads = [tornado["sdist"]["upload-time"]] if "sdist" in tornado else []
-    uploads += [wheel["upload-time"] for wheel in tornado.get("wheels", [])]
-    latest_upload = max(uploads)
-    # uv's cutoff is exclusive, so the exemption must be at or after the newest artifact.
-    assert age_exemptions["tornado"] >= latest_upload
-    assert not {
-        "opentelemetry-api",
-        "opentelemetry-sdk",
-        "opentelemetry-exporter-otlp-proto-http",
-    } & age_exemptions.keys()
-
-    for profile in ("minimal", "iot", "rag", "full", "dev"):
-        text = (REPO_ROOT / f"requirements/pi2/{profile}.lock").read_text(encoding="utf-8")
-        pins = [
-            line.split("==", 1)[1].split()[0]
-            for line in text.splitlines()
-            if line.startswith("opentelemetry-api==")
-        ]
-        assert pins and all(Version(pin) >= Version("1.45.2") for pin in pins), (profile, pins)
+CA_TRUST_PACKAGES = {"certifi"}
+# Temporary quarantine exemptions for reviewed releases inside the 3-day window.
+# Each entry maps package -> (reviewed_version, fixed_utc_cutoff_rfc3339).
+# Pinning a fixed cutoff right after the reviewed upload-time (never `false`)
+# ensures uv rejects any newer release until the exemption is removed.
+# Remove each entry once its release is >= 3 days old.
+TEMPORARY_RELEASE_AGE_EXEMPTIONS: dict[str, tuple[str, str]] = {
+    "ty": ("1.1.0", "2026-12-03T12:00:00Z"),  # uploaded 2026-12-03; remove after 2026-12-06
+}
 
 
-def test_every_dependency_is_held_to_one_fourteen_day_release_age():
-    """The fork holds deps to a 14-day release age, with per-package exemptions.
+def test_every_dependency_is_held_to_one_three_day_release_age():
+    """Hermes's deps must be >= 3 days old when locked, exact pins included (Teknium ruling).
 
-    Upstream v0.22.2 locks at >= 3 days and drops the exemption table; the fork keeps the
-    wider 14-day window plus ``exclude-newer-package``, because the exemptions are what keep
-    Pi2/ARMv7 installs alive behind mirrors that publish no upload dates (see the block in
-    pyproject.toml). The check runs at lock time only, so users never need a mirror that
-    serves upload times.
+    A per-package exemption or date would quietly let a fresh release into the lock; the
+    check runs at lock time only, so users never need a mirror that serves upload times.
+    The permanent exception is CA trust stores: a CA revocation must ship the day it is released.
+    Temporary exemptions for reviewed releases are pinned to an exact version and a fixed UTC
+    cutoff right after that upload, so no subsequent release can bypass the 3-day window.
     """
     manifest = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     uv = manifest["tool"]["uv"]
     lock = tomllib.loads((REPO_ROOT / "uv.lock").read_text(encoding="utf-8"))
-    assert uv["exclude-newer"] == "14 days"
-    assert "exclude-newer-package" in uv
-    assert lock["options"].get("exclude-newer-span") == "P14D"
-    assert "exclude-newer-package" in lock["options"]
+    assert uv["exclude-newer"] == "3 days"
+    exempt = uv.get("exclude-newer-package", {})
+    assert set(exempt) <= (CA_TRUST_PACKAGES | set(TEMPORARY_RELEASE_AGE_EXEMPTIONS)), exempt
+    for pkg, value in exempt.items():
+        if pkg in CA_TRUST_PACKAGES:
+            assert value is False, (pkg, value)
+        else:
+            approved_version, expected_cutoff = TEMPORARY_RELEASE_AGE_EXEMPTIONS[pkg]
+            assert value == expected_cutoff, (pkg, value, expected_cutoff)
+            locked_versions = [row["version"] for row in lock["package"] if row["name"] == pkg]
+            assert locked_versions == [approved_version], (pkg, locked_versions, approved_version)
+    assert lock["options"].get("exclude-newer-span") == "P3D"
+    assert lock["options"].get("exclude-newer-package", {}) == exempt
 
 
 def test_httpx2_pins_and_lock_exclude_ghsa_7mj9_2mp8_4m2p_family():

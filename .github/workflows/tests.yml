@@ -37,19 +37,20 @@ concurrency:
 
 jobs:
   test:
-    # The public fork has 2-core runners, not upstream's two 32-core boxes.
-    # Eight deterministic slices retain the complete suite within the job budget;
-    # the partition is independent of each runner's local duration cache.
-    name: Run tests (${{ matrix.slice }}/8)
-    # IoT fork: this repo has no GitHub larger runners. Upstream's lane assumes
-    # ubuntu-latest-32-core (Nous-hosted). Public ubuntu-latest is required or
-    # the job queues forever.
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # Six 16-core slices instead of one box: on one runner the suite is ~10 min of
+    # nearly fully packed work, and a single bigger runner (96-core) scaled ~1.8x for
+    # 3x the price because files contend for the shared machine. Separate machines
+    # scale linearly: six 16-core slices finish as fast as three 32-core ones (slowest
+    # job 338-378 s vs 365-397 s) for ~6% fewer billed vCPU-minutes.
+    # run_tests_parallel.py partitions from the checkout alone, so every slice agrees
+    # on the split without a planning job.
+    name: Run tests (${{ matrix.slice }}/6)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        slice: [1, 2, 3, 4, 5, 6, 7, 8]
+        slice: [1, 2, 3, 4, 5, 6]
     steps:
       - name: Checkout code
         uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7.0.1
@@ -62,7 +63,7 @@ jobs:
           RG_VERSION=15.1.0
           RG_SHA256=1c9297be4a084eea7ecaedf93eb03d058d6faae29bbc57ecdaf5063921491599
           RG_TARBALL=ripgrep-${RG_VERSION}-x86_64-unknown-linux-musl.tar.gz
-          curl -sSfL --retry 3 --retry-delay 5 -o "$RG_TARBALL" \
+          curl -sSfL --retry 3 --retry-all-errors --retry-delay 5 -o "$RG_TARBALL" \
             "https://github.com/BurntSushi/ripgrep/releases/download/${RG_VERSION}/${RG_TARBALL}"
           echo "${RG_SHA256}  ${RG_TARBALL}" | sha256sum -c -
           tar -xzf "$RG_TARBALL"
@@ -79,12 +80,6 @@ jobs:
           extras: '["all", "anthropic", "bedrock", "mistral", "fal", "modal", "daytona", "parallel-web", "keychain"]'
           test-environment: 'true'
           prune-python-cache: true
-
-      - name: Install vendored minimatch runtime dependency
-        # The Python guard loads both vendored entry points with Node. Install the
-        # vendor workspace project explicitly; this lane provisions Python tooling
-        # only, so pnpm otherwise never links brace-expansion into this package.
-        run: pnpm install --frozen-lockfile --filter ./vendor/minimatch-compat-10.2.6
 
       - name: Check SQLite runs WAL
         # Hermes picks DELETE journal mode on a SQLite with the WAL-reset
@@ -121,10 +116,10 @@ jobs:
         # set is identical to the list the removed matrix job used to pass in.
         run: just test-all
         env:
-          HERMES_TEST_SLICE: ${{ matrix.slice }}/8
-          # IoT fork on public ubuntu-latest (~2 cores, ~7GB). Do not keep
-          # upstream's 32 (sized for a 32-core box); that OOMs this runner.
-          HERMES_TEST_WORKERS: 2
+          HERMES_TEST_SLICE: ${{ matrix.slice }}/6
+          HERMES_TEST_FORKSERVER: "1"
+          HERMES_TEST_POOLED: "1"
+          HERMES_TEST_WORKERS: 24
           HERMES_TEST_FILE_TIMEOUT: 600
           # Ensure tests don't accidentally call real APIs
           OPENROUTER_API_KEY: ""
@@ -139,7 +134,7 @@ jobs:
         with:
           path: test_durations.json
           # Per-slice key: each slice's file keeps the restored entries for the other
-          # slice's files and refreshes its own, so the cache stays complete.
+          # slices' files and refreshes its own, so the cache stays complete.
           key: test-durations-${{ github.run_id }}-${{ matrix.slice }}
 
       - name: Check the checkout is clean
@@ -152,12 +147,8 @@ jobs:
   e2e:
     # The core suites spawn real serve / gateway / tui_gateway / MCP / SQLite
     # writer processes per test; a 4-vCPU runner serialises them into timeouts.
-    # IoT fork: no ubuntu-latest-32-core larger runner on this repo.
-    # Upstream's lane, and it assumes that runner. Opt-in here: set the repo
-    # variable IOT_RUN_UPSTREAM_E2E=true to run it. Measured on ubuntu-latest:
-    # fails in ~6 min on a 35 ms timing margin (cli_tmux/test_resize_scrollback).
-    if: inputs.e2e && vars.IOT_RUN_UPSTREAM_E2E == 'true'
-    runs-on: ubuntu-latest
+    if: inputs.e2e
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout code
@@ -195,7 +186,7 @@ jobs:
           RG_VERSION=15.1.0
           RG_SHA256=1c9297be4a084eea7ecaedf93eb03d058d6faae29bbc57ecdaf5063921491599
           RG_TARBALL=ripgrep-${RG_VERSION}-x86_64-unknown-linux-musl.tar.gz
-          curl -sSfL --retry 3 --retry-delay 5 -o "$RG_TARBALL" \
+          curl -sSfL --retry 3 --retry-all-errors --retry-delay 5 -o "$RG_TARBALL" \
             "https://github.com/BurntSushi/ripgrep/releases/download/${RG_VERSION}/${RG_TARBALL}"
           echo "${RG_SHA256}  ${RG_TARBALL}" | sha256sum -c -
           tar -xzf "$RG_TARBALL"
@@ -204,7 +195,9 @@ jobs:
           rg --version
 
       - name: Install tmux
-        # The native CLI cases require a real terminal multiplexer, not a skipped lane.
+        # tests/e2e/core/cli_tmux and the Vertex /bg CLI suite drive real CLIs in tmux. The runner
+        # image ships it today; install it if it ever stops, and require_tmux() fails (not skips)
+        # without it under HERMES_E2E_REQUIRE_TUI=1, so the lane can't go green over zero coverage.
         run: |
           set -euo pipefail
           command -v tmux >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq tmux; }
@@ -217,7 +210,10 @@ jobs:
           "$HERMES_PYTHON" -c "import sqlite3, hermes_agent.compat as compat; compat.install(); import sqlite_support as w; print('sqlite', sqlite3.sqlite_version); assert not w.is_sqlite_wal_reset_vulnerable()"
 
       - name: Run messaging-gated gateway cases
-        # These cases use the real messaging SDKs; skipping is a coverage hole.
+        # These gateway files drive the REAL Discord/Telegram SDKs and skip when the
+        # `messaging` extra is absent, which it is in the ordinary `test` slices; this is
+        # the only job that installs it. Whole files (run_tests.sh drops ::node selectors),
+        # and a skip here is a coverage hole, not a pass: fail on any.
         run: |
           set -o pipefail
           log="$RUNNER_TEMP/messaging-gateway.log"
@@ -282,7 +278,7 @@ jobs:
     # carries the whole tree's wall time against the 60-minute timeout.
     # Skipping this job skips every e2e-upgrade shard with it.
     if: inputs.e2e_upgrade
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
@@ -326,12 +322,9 @@ jobs:
     # runs ~5-15 min. Sharded by suite directory (see e2e-upgrade-plan).
     name: e2e-upgrade (${{ matrix.shard }})
     needs: e2e-upgrade-plan
-    # IoT fork: no ubuntu-latest-32-core larger runner on this repo.
-    # Upstream's lane, and it assumes that runner. Opt-in here: set the repo
-    # variable IOT_RUN_UPSTREAM_E2E=true to run it. Measured on ubuntu-latest:
-    # 7 failures, all `Failed to fetch updates from origin` in the sandbox.
-    if: vars.IOT_RUN_UPSTREAM_E2E == 'true'
-    runs-on: ubuntu-latest
+    # 8 vCPU ran each moved shard within 13% of 16; git was already 11% slower on 16
+    # than on 32 vCPU, so it was not halved again.
+    runs-on: ${{ matrix.shard == 'git' && 'blacksmith-16vcpu-ubuntu-2404' || 'blacksmith-8vcpu-ubuntu-2404' }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -358,7 +351,7 @@ jobs:
           RG_VERSION=15.1.0
           RG_SHA256=1c9297be4a084eea7ecaedf93eb03d058d6faae29bbc57ecdaf5063921491599
           RG_TARBALL=ripgrep-${RG_VERSION}-x86_64-unknown-linux-musl.tar.gz
-          curl -sSfL --retry 3 --retry-delay 5 -o "$RG_TARBALL" \
+          curl -sSfL --retry 3 --retry-all-errors --retry-delay 5 -o "$RG_TARBALL" \
             "https://github.com/BurntSushi/ripgrep/releases/download/${RG_VERSION}/${RG_TARBALL}"
           echo "${RG_SHA256}  ${RG_TARBALL}" | sha256sum -c -
           tar -xzf "$RG_TARBALL"

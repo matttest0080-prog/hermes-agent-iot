@@ -14,6 +14,7 @@ import tempfile
 import threading
 import time
 from contextlib import suppress
+from io import StringIO
 from pathlib import Path
 from typing import Any
 
@@ -288,6 +289,30 @@ def mkstemp_beside(target: str | Path, **kw: Any) -> tuple[int, str]:
         return tempfile.mkstemp(dir=link_dir, **kw)
 
 
+def probe_atomic_write(path: str | Path, size: int = 0) -> None:
+    """Raise the ``OSError`` an atomic write of *path* would hit creating its temp file, before anything is spent.
+
+    Stages ``size`` bytes plus the current file's size (a full disk) through :func:`mkstemp_beside` with
+    :func:`atomic_json_write`'s prefix, so it is the same create the write makes (an unwritable directory, read-only
+    mount or full disk fails here), then removes it. *path* itself is never opened. A missing directory passes: the
+    write creates it. A preflight, not a guarantee: the disk can still fill between the probe and the write.
+    """
+    path = Path(path)
+    if not path.parent.is_dir():
+        return
+    remaining = (path.stat().st_size if path.exists() else 0) + size
+    fd, temporary = mkstemp_beside(path, prefix=f".{path.stem}_", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as staged:
+            while remaining > 0:
+                remaining -= staged.write(b"\0" * min(remaining, 65536))
+            staged.flush()
+            os.fsync(staged.fileno())
+    finally:
+        with suppress(OSError):
+            os.unlink(temporary)
+
+
 def fsync_directory(path: str | Path) -> None:
     """Best-effort fsync of a directory entry so a just-renamed file survives power loss.
 
@@ -350,7 +375,8 @@ def unlink_files_older_than(directory: str | Path, pattern: str, max_age_seconds
     with suppress(OSError):
         for path in Path(directory).glob(pattern):
             with suppress(OSError):
-                if path.is_file() and path.stat().st_mtime < cutoff:
+                info = path.stat()
+                if stat.S_ISREG(info.st_mode) and info.st_mtime < cutoff:
                     path.unlink()
                     removed += 1
     return removed
@@ -482,7 +508,7 @@ def _dump_json(data: Any, f, *, indent: int | None, ensure_ascii: bool, dump_kwa
 
 
 def atomic_json_write(
-    path: str | Path, data: Any, *, indent: int = 2, mode: int | None = None,
+    path: str | Path, data: Any, *, indent: int | None = 2, mode: int | None = None,
     ensure_ascii: bool = False, fsync_dir: bool = False, **dump_kwargs: Any,
 ) -> None:
     """Write JSON to *path* atomically (temp file + fsync + replace).
@@ -589,6 +615,8 @@ def atomic_roundtrip_yaml_update(path: str | Path, key_path: str, value: Any) ->
     mkdir_under_hermes_home(path.parent)
     yaml_rt, config = _roundtrip_load(path)
     current = config
+    parent = parent_key = None
+    moved = ""
     keys = _split_key_path(key_path)
     i = 0
     while True:
@@ -596,16 +624,27 @@ def atomic_roundtrip_yaml_update(path: str | Path, key_path: str, value: Any) ->
         seg, consumed = _greedy_literal_match(dict(current), remaining) or (remaining[0], 1)
         if i + consumed == len(keys):
             if value is None:
-                current.pop(seg, None)
+                rest = _rt_remove(current, seg) if seg in current else ""
+                if not current and parent is not None:
+                    # Removing the last child empties the parent in place, which dumps as
+                    # ``key:  # note`` / ``{}`` at column 0 (#148524); a fresh node keeps it valid.
+                    _rt_assign(parent, parent_key, CommentedMap())
+                    _give_following(parent, parent_key, rest)
             else:
-                current[seg] = value
+                _rt_assign(current, seg, value)
+                _give_following(current, seg, moved)
             break
         next_value = current.get(seg)
-        if not isinstance(next_value, CommentedMap):
+        if not isinstance(next_value, CommentedMap) or not next_value:
             if value is None:
-                return  # nothing to remove under a missing/scalar parent
+                return  # nothing to remove under a missing/scalar/empty parent
+            if seg in current:
+                moved += _take_following(current, seg)
+            elif current:
+                moved += _take_following(current, next(reversed(current)))
             next_value = CommentedMap()
             current[seg] = next_value
+        parent, parent_key = current, seg
         current = next_value
         i += consumed
     _roundtrip_dump(path, yaml_rt, config)
@@ -687,22 +726,28 @@ def atomic_roundtrip_yaml_save(path: str | Path, new_state: dict, *,
 
     def _merge_seq(dst: CommentedSeq, src: list) -> None:
         # Element-wise so appending/editing one entry keeps the comments on its siblings.
+        rest = _take_following(dst, len(dst) - 1) if len(src) != len(dst) else ""
         for i, value in enumerate(src):
             if i < len(dst):
                 _merge_item(dst, i, value)
             else:
                 dst.append(_rt_value(value))
         del dst[len(src):]
+        _give_following(dst, len(src) - 1, rest)
 
     def _merge_item(dst, key, value) -> None:
         current = dst[key]
-        if isinstance(value, dict) and isinstance(current, CommentedMap):
+        # Merge in place only while the collection stays non-empty. ruamel keeps the comment ahead
+        # of the first entry (``key:  # note``) on the node itself and dumps an emptied node as that
+        # comment, a line break, then ``[]``/``{}`` at column 0 (#148524); an empty ``{}`` filled
+        # in place stays flow-style around block entries. A fresh node dumps cleanly either way.
+        if value and current and isinstance(value, dict) and isinstance(current, CommentedMap):
             _merge(current, value)
         elif isinstance(value, list) and isinstance(current, CommentedSeq):
             _preserve_empty_sequence_comments(dst, key, current, value)
             _merge_seq(current, value)
         elif not _unchanged(current, value):
-            dst[key] = _rt_value(value)
+            _rt_assign(dst, key, _rt_value(value))
         # else: unchanged — keep the existing node and the comments/quoting attached to it
 
     def _merge(dst: CommentedMap, src: dict) -> None:
@@ -710,9 +755,9 @@ def atomic_roundtrip_yaml_save(path: str | Path, new_state: dict, *,
             if key in dst:
                 _merge_item(dst, key, value)
             else:
-                dst[key] = _rt_value(value)
+                _rt_assign(dst, key, _rt_value(value))
         for key in [k for k in dst if k not in src]:
-            del dst[key]
+            _rt_remove(dst, key)
 
     _merge(existing, new_state)
     _roundtrip_dump(path, yaml_rt, existing, extra_content=extra_content_on_create if creating else None)
@@ -743,10 +788,12 @@ def load_yaml_file_readonly(path: str | Path) -> Any:
     path = Path(path)
     sig = file_cache_version(path)
     key = str(path)
-    with _YAML_FILE_CACHE_LOCK:
-        cached = _YAML_FILE_CACHE.get(key)
-        if cached is not None and cached[0] == sig:
-            return cached[1]
+    # Lock-free read: a single dict lookup is atomic under the GIL, and two racers parsing the same file
+    # produce the same value for the same signature, so last-writer-wins is safe. Only the store locks, which
+    # keeps the hot hit path (the gateway's watcher hits it ~590x/min) off a process-global mutex.
+    cached = _YAML_FILE_CACHE.get(key)
+    if cached is not None and cached[0] == sig:
+        return cached[1]
     with open(path, encoding="utf-8") as f:
         data = fast_safe_load(f)
     with _YAML_FILE_CACHE_LOCK:
