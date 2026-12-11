@@ -45,8 +45,13 @@ jobs:
     # run_tests_parallel.py partitions from the checkout alone, so every slice agrees
     # on the split without a planning job.
     name: Run tests (${{ matrix.slice }}/6)
+    # Fork: these slices run on GitHub-hosted ubuntu-24.04 (4 vCPU), not the
+    # 16-core Blacksmith slices upstream budgets for. 24 pooled workers on four
+    # cores starved every batch: the v1.0.0 sync hit 'pooled batch 600s exceeded'
+    # on 450 files per shard. One worker per vCPU and a wall clock that matches
+    # the fork's earlier 90-minute budget fixes the starvation, not the tests.
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -119,7 +124,7 @@ jobs:
           HERMES_TEST_SLICE: ${{ matrix.slice }}/6
           HERMES_TEST_FORKSERVER: "1"
           HERMES_TEST_POOLED: "1"
-          HERMES_TEST_WORKERS: 24
+          HERMES_TEST_WORKERS: 4
           HERMES_TEST_FILE_TIMEOUT: 600
           # Ensure tests don't accidentally call real APIs
           OPENROUTER_API_KEY: ""
