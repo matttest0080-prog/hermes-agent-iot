@@ -76,7 +76,9 @@ jobs:
             # 8 cores: the native dependency build is not core-bound. "Prepare native
             # payload dependencies" took 980 s warm / 1235 s cold on 8 cores, 904 / 1085 s
             # on 16 and 900-1001 s on 32 (benchmark runs 46730071083, 46771413306).
-            runner: windows-latest-8-core-arm
+            # fork: the 8-core arm larger runner is not available on this repo; the
+            # public arm64 Windows image is the closest hosted equivalent.
+            runner: windows-11-arm
     steps:
       - uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7.0.1
         with:
