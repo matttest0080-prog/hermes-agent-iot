@@ -144,8 +144,8 @@ def test_the_merge_gate_never_shows_as_a_job_in_the_comment():
     every rename must reach the infra list, or the comment lists the gate as a job."""
     yaml = pytest.importorskip("hermes_yaml")
     root = Path(__file__).resolve().parents[2]
-    require_upstream_ci_yaml(root / ".github/workflows/ci.yaml")
-    ci = yaml.safe_load((root / ".github/workflows/ci.yaml").read_text(encoding="utf-8"))
+    require_upstream_ci_yaml(root / ".github/workflows/ci.yml")
+    ci = yaml.safe_load((root / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
     gate = ci["jobs"]["all-checks-pass"]["name"]
     completed, pending, _ = classify_jobs([{"name": gate, "status": "completed", "conclusion": "success"}])
     assert (completed, pending) == ({}, [])

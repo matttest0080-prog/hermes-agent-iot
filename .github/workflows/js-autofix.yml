@@ -4,8 +4,8 @@ name: auto-fix lint issues & formatting
 # package and apply any changes via a PR.
 #
 # Fixable lint issues (import sorting, unused imports, curly braces, etc.) are
-# auto-corrected on merge so PRs aren't blocked by them. The PR-time eslint
-# check in typecheck.yml fails only when un-fixable errors remain.
+# auto-corrected on merge so PRs aren't blocked by them. The PR-time oxlint
+# check in js-tests.yml fails only when un-fixable errors remain.
 #
 # NOTE: App token pushes DO trigger further workflow runs (unlike
 # secrets.GITHUB_TOKEN). The concurrency group (ts-autofix-${{ github.ref }})
@@ -15,12 +15,12 @@ name: auto-fix lint issues & formatting
 #
 # ── Security model: two-job split ───────────────────────────────────────────
 #
-# The eslint process executes repo code (eslint.config.mjs, package.json
+# The oxlint process executes repo code (oxlint.config.ts, package.json
 # scripts, installed plugins). To prevent a malicious PR from getting arbitrary
 # code execution on a runner with push access, the work is split:
 #
 #   1. generate-patch (unprivileged, contents: read only)
-#      Checks out, installs deps, runs eslint --fix, produces a .patch artifact.
+#      Checks out, installs deps, runs oxlint --fix, produces a .patch artifact.
 #      Worst case: malicious code runs here on an ephemeral runner with zero
 #      push permissions.
 #
@@ -56,14 +56,14 @@ concurrency:
 
 jobs:
   generate-patch:
-    name: Generate eslint --fix patch
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    name: Generate oxlint --fix patch
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       has-fixes: ${{ steps.produce-patch.outputs.has-fixes }}
     # No permissions override → inherits workflow-level contents: read.
     steps:
-      - uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a  # v1
+      - uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7.0.1
 
       - name: Set up locked Node and pnpm
         id: node
@@ -96,7 +96,9 @@ jobs:
           EXCLUDES=(
             ':(exclude,glob)**/package.json'
             ':(exclude,glob)**/package-lock.json'
-            ':(exclude,glob)**/eslint.config.*'
+            ':(exclude,glob)**/oxlint.config.*'
+            ':(exclude,glob)**/oxlint-plugins/**'
+            ':(exclude,glob)**/.oxfmtrc.json'
             ':(exclude,glob).github/**'
           )
           if git diff --quiet -- . "${EXCLUDES[@]}"; then
@@ -111,7 +113,7 @@ jobs:
 
             # Reject patches that touch anything outside JS/TS/JSON sources.
             # `pnpm run fix` should only ever modify those; anything else means
-            # eslint/prettier or a plugin went rogue and we refuse to ship it.
+            # oxlint/oxfmt or a plugin went rogue and we refuse to ship it.
             BAD=$(git diff --name-only -- . "${EXCLUDES[@]}" | grep -vE '\.(js|cjs|mjs|ts|tsx|json)$' || true)
             if [ -n "$BAD" ]; then
               echo "::error::Refusing to upload patch — touches disallowed files:"
@@ -134,14 +136,14 @@ jobs:
     # Skip entirely when generate-patch found no fixes — saves a runner,
     # avoids a redundant checkout/download, and keeps the job graph honest.
     if: needs.generate-patch.outputs.has-fixes == 'true'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: trusted-automation
     permissions:
       contents: write # needed to push to bot/js-autofix
       pull-requests: write # needed for PR creation + auto-merge
     steps:
-      - uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a  # v1
+      - uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7.0.1
 
       - name: Get GitHub App token
         id: app-token

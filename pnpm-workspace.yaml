@@ -152,6 +152,8 @@ minimumReleaseAgeExclude:
   - vitest@4.1.12  # fork .npmrc min-release-age-exclude=vitest: test runner pinned across four workspaces
   - zod@4.6.7  # fork .npmrc min-release-age-exclude=zod: schema validator pinned exactly by the tree
   - pele@1.13.0  # the desktop diagram swap was parity-checked on it (math labels need 1.8.0+)
+  - cross-spawn@7.1.2  # GHSA-ghv9-86vm-4v8m + GHSA-m6qr-m48x-3xhh + GHSA-w3gc-668g-rf8f (from upstream v1.0.0)
+  - dompurify@3.5.0  # GHSA-hrxw-jjj6-2g2j (from upstream v1.0.0)
 
 overrides:
   # IoT fork: GHSA-g3hv-75wg-m249 / CVE-2026-118764 (minimatch globparts amplification) is

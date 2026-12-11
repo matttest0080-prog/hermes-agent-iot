@@ -361,3 +361,7 @@ Hermes Agent IoT does not replace the upstream project. It adapts that foundatio
 ## License and Attribution
 
 Hermes Agent IoT is derived from [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) and follows this repository's [MIT License](LICENSE). Preserve upstream copyright and attribution when redistributing derived work.
+
+**Forks & third-party credentials:** Open-source forks and redistributions of Hermes Agent need their own Google Cloud OAuth client and must not reuse Nous Research's Client ID. A fork's own client will not get Connect with Gemini access unless Google approves it.
+
+Built by [Nous Research](https://nousresearch.com).

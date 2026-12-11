@@ -36,6 +36,8 @@ def test_invalid_serializer_output_never_replaces_existing_config(tmp_path, monk
         return BrokenDumper(), config
 
     monkeypatch.setattr(utils_files, "_roundtrip_load", load)
-    with pytest.raises(ValueError, match="YAML"):
+    # upstream v1.0.0's _roundtrip_dump refuses through hermes_cli.config_read_errors
+    # ._refuse_overwrite, which raises RuntimeError (the fork's own guard raised ValueError)
+    with pytest.raises(RuntimeError, match="YAML"):
         atomic_config_replace(path, {"value": 2})
     assert path.read_text(encoding="utf-8") == original

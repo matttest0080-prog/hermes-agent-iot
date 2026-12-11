@@ -240,7 +240,6 @@ cryptography==50.0.2 ; sys_platform == 'linux' \
     --hash=sha256:fdd28f912fccfec1846a94e2e1e8f9b0012f557f0c46fe4f3eb0d7a87afcf90b
     # via
     #   google-auth
-    #   hermes-pi2-dev-lock
     #   pyjwt
     #   secretstorage
 debugpy==1.8.22 ; sys_platform == 'linux' \
@@ -776,10 +775,6 @@ psutil==7.2.2 ; sys_platform == 'linux' \
     --hash=sha256:b58fabe35e80b264a4e3bb23e6b96f9e45a3df7fb7eed419ac0e5947c61e47cc \
     --hash=sha256:fd04ef36b4a6d599bbdb225dd1d3f51e00105f6d48a28f006da7f9822f2606d8
     # via hermes-pi2-dev-lock
-ptyprocess==0.7.0 ; sys_platform == 'linux' \
-    --hash=sha256:4b41f3967fce3af57cc7e94b888626c18bf37a083e3651ca8feeb66d492fef35 \
-    --hash=sha256:5c5d0a3b48ceee0b48485e0c26037c0acd7d29765ca3fbb5cb3831d347423220
-    # via hermes-pi2-dev-lock
 pyasn1==0.6.5 ; sys_platform == 'linux' \
     --hash=sha256:4017b0fce125096b8573b39c989fdb1a4b19cf761e683398184550fea0e66587 \
     --hash=sha256:6b11616a6bcf3a40e635f082bb232fa57b5e0dd7f517bd7ddd69ec3794508a47
@@ -1113,20 +1108,20 @@ twine==6.2.0 ; sys_platform == 'linux' \
     --hash=sha256:418ebf08ccda9a8caaebe414433b0ba5e25eb5e4a927667122fbe8f829f985d8 \
     --hash=sha256:e5ed0d2fd70c9959770dce51c8f39c8945c574e18173a7b81802dab51b4b75cf
     # via hermes-pi2-dev-lock
-ty==0.0.89 ; sys_platform == 'linux' \
-    --hash=sha256:0c186185cad57a1469b851096b51345de7b625e353c1f4acd338402daed22fa7 \
-    --hash=sha256:1af774c24117d366b69142d4f35edee518617f8b926d13560d0334cbe5aa3f85 \
-    --hash=sha256:3d768300ae16274ce656006e9199869ad68684b74400d963e1c82deddf3a22ad \
-    --hash=sha256:3dd4c57ba58bab8f6c816b2c254db52b58834b5dbf8268287382f7a2f9735c8f \
-    --hash=sha256:4c9f22edeb8176f8ab189337e8cbd8f92b66744534a2886df9e252b52ade991c \
-    --hash=sha256:5e38302ac218d2404758241093b5542ed0345d4f569096589f1810034244e998 \
-    --hash=sha256:6d5f178c91d50fb62461b5e579028b7d2e92872e1d8f02e96ace26464c2277a6 \
-    --hash=sha256:739b087e8873e177ffda99ff8a3600a4a7704d06523a8e88c4493021eee40b8a \
-    --hash=sha256:95a410f10b26cc3861757b626727db9d979deba7d2a3ab59f964fac8f0514fdc \
-    --hash=sha256:a70ab1a402746d7837407dc169e461fdf90945bc1eef0d3c0f1be543490060bf \
-    --hash=sha256:a8147811b9b3bc2dc9338cd01c7893ac931fc3fae7aace169047ecbd627e6628 \
-    --hash=sha256:b55c28a49bd2676eac9b3540a1dcc4cc053e4671c65dcec9fdad3dfe55fb148c \
-    --hash=sha256:bc1027b1ea95cca25c2a3a0b41433c809cf4b86a384d2b2434eba4bcd34548d4
+ty==1.1.0 ; sys_platform == 'linux' \
+    --hash=sha256:40ff1867ec66b6bf2b1480f28b58b3f2b5bcb26307aefe21c02a7c5d0bcdaf02 \
+    --hash=sha256:4ddf3c706271348da3422cb2c32596a4d776a2926a0958fe3b03b5eaf7d461a4 \
+    --hash=sha256:542afc2c72f7c0ff5659779014a4bbfea6462a99277174296a88a0cb6fd87c07 \
+    --hash=sha256:54f6951191b1018af35638a774b1ebdc508136b5fe921c4d4806a3f5b511e320 \
+    --hash=sha256:5620a101862a790f2c1812a2ab708c5cc360a48d73abbbf34c7b4f5f386aef47 \
+    --hash=sha256:935e91411be9fa3fac2fa2918b4717cc381d524d7a7a000a5b85f553155f990a \
+    --hash=sha256:a55dd2a3707bba996a3e9390b9476e490503bef5a9673c3f5ceadfe08e5c3e58 \
+    --hash=sha256:a6bc9dc190d60e50a92e5b16ba130202afb0ed86f6876ed71c3364360dfc96ee \
+    --hash=sha256:c6e0858d96add9057b2509d445d2514fa80f085e5263e97ac47f8c2f374d2169 \
+    --hash=sha256:cf23b8cad2bf184cedfac0f945077956fc36c7797bca8f560bf8251c36319ac6 \
+    --hash=sha256:d40e412870628ed0c30db26730a35e0034df10cae6e57a91b955fd431217aead \
+    --hash=sha256:dc2238632a36f3abe65195aeb239befc9fad393c90598e667cb99b9ae64d1634 \
+    --hash=sha256:e9b831eabc4d48ae5c2dcd0e4a74adb90c09238978bb4caaa7a76bc7836cad74
     # via hermes-pi2-dev-lock
 typing-extensions==4.16.0 ; sys_platform == 'linux' \
     --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8 \

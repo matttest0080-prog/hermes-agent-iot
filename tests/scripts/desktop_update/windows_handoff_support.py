@@ -1,7 +1,6 @@
 """Shared helpers for the real-process Windows hand-off protocol tests (not collected)."""
 from __future__ import annotations
 
-from functools import cache
 import os
 from pathlib import Path
 import re
@@ -37,9 +36,7 @@ if __name__ == '__main__':
 """
 
 
-# fork: standard-runner budget — upstream runs this lane on a 32-core Windows runner;
-# a CIM query that costs ~1 s there can take over a minute on the hosted 4-vCPU image.
-def _ps(command: str, timeout: int = 240) -> str:
+def _ps(command: str, timeout: int = 60) -> str:
     return subprocess.run([POWERSHELL, '-NoProfile', '-Command', command],
                           capture_output=True, text=True, timeout=timeout, check=True).stdout.strip()
 
@@ -75,18 +72,22 @@ class _ProcessWatch:
         self._k.CloseHandle(self._handle)
 
 
-@cache
-def _exited_process() -> subprocess.Popen:
-    # Keep the Windows kernel handle for this per-file test process's lifetime.
-    # Dropping Popen after wait closes it and permits the 'dead' pid to be reused
-    # before the separate PowerShell reader reaches its liveness check.
-    proc = subprocess.Popen([sys.executable, '-c', 'pass'])
-    assert proc.wait(timeout=60) == 0
-    return proc
+_PINNED_DEAD: list[_ProcessWatch] = []
 
 
 def _dead_pid() -> int:
-    return _exited_process().pid
+    """A pid whose process has exited and that stays unassigned for the rest of the run.
+
+    A reaped pid alone is free: Windows hands it to the next process it starts (a survivor
+    the test spawns next, or any short-lived process on a busy runner), and a marker naming it
+    then probes as a live process. When that process's creation time cannot be read (it exits
+    between ``Get-Process`` and the CIM query), the marker code fails closed and reads the
+    young marker as ``live <pid>``. An open handle keeps the exited process object, and with
+    it the pid, out of reuse."""
+    proc = subprocess.Popen([sys.executable, '-c', 'import sys; sys.stdin.read()'], stdin=subprocess.PIPE)
+    _PINNED_DEAD.append(_ProcessWatch(proc.pid))
+    proc.communicate()
+    return proc.pid
 
 
 def _env(home: Path, **extra: str) -> dict[str, str]:
@@ -100,7 +101,7 @@ def _script(home: Path, *args: str, install: Path | None = None, **env: str) -> 
         cwd=home, env=_env(home, **env), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 
 
-def _finish(proc: subprocess.Popen, timeout: int = 360) -> tuple[int, str]:
+def _finish(proc: subprocess.Popen, timeout: int = 120) -> tuple[int, str]:
     try:
         out, _ = proc.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -114,7 +115,7 @@ def _op(home: Path, *args: str) -> tuple[int, str, str]:
     proc = subprocess.run(
         [POWERSHELL, '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', str(SCRIPT),
          '-InstallRoot', str(home / 'hermes-agent'), *args],
-        cwd=home, env=_env(home), capture_output=True, text=True, timeout=360, check=False)
+        cwd=home, env=_env(home), capture_output=True, text=True, timeout=120, check=False)
     return proc.returncode, proc.stdout, proc.stderr
 
 
@@ -156,7 +157,7 @@ class _HeldLock:
         self._f.close()
 
 
-def _wait_for_log(home: Path, needle: str, timeout: int = 240) -> str:
+def _wait_for_log(home: Path, needle: str, timeout: int = 90) -> str:
     deadline = time.monotonic() + timeout
     while needle not in _log(home):
         assert time.monotonic() < deadline, f'{needle!r} never logged: {_log(home)}'

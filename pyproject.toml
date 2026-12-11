@@ -84,6 +84,12 @@ dependencies = [
   # Requirement and version checks must work in lean installs without
   # relying on another package to bring packaging in transitively.
   "packaging==26.3",
+  # Hardened XML parsing for untrusted input (read_file's DOCX/XLSX parts, Task Scheduler
+  # XML): blocks entity expansion and external references. Pure Python, zero deps.
+  # fork note: upstream gates this on 3.14; kept as upstream wrote it, like the other
+  # deps the v0.23.6 sync introduced (aiohttp, qrcode, cryptography, python-multipart,
+  # ptyprocess, pywin32). Pi2B runs 3.13 and simply does not get the hardening.
+  "defusedxml==0.7.1; python_version >= '3.14'",
   # Markdown -> HTML conversion for rich message delivery (Matrix
   # `formatted_body`, and the `send_message` tool's HTML path). Now on the
   # DEFAULT delivery path, not matrix-specific: without it both
@@ -616,7 +622,7 @@ dev = [
   "mcp==2.3.0",
   "httpx2==2.15.1",
   "starlette==1.9.0",
-  "ty==0.0.89",
+  "ty==1.1.0",
   "ruff==0.15.22",
   "setuptools==84.1.0",
   # Fork release tooling: the tag-triggered publish workflow builds and uploads
@@ -765,7 +771,7 @@ override-dependencies = [
 # check), never on users' machines: PM installs from this vetted lock and drops the
 # cutoff from what it generates (pm/workspace.py::_trust_core_lock), because many
 # package mirrors publish no upload times and uv rejects a file it cannot date
-# (#135589). Exact pins follow the same 3-day rule. The one exemption is CA
+# (#135589). Exact pins follow the same 3-day rule. The permanent exemption is CA
 # trust stores: a release that revokes or distrusts a compromised CA must reach
 # the lock the day it ships, because holding it back keeps the bad root trusted.
 # Only packages whose job is CA trust belong in exclude-newer-package.

@@ -1,7 +1,10 @@
 import { defineConfig } from 'vitest/config'
 
-export default defineConfig({
+import { workerSlotLimit } from '../scripts/vitest-worker-slots.mjs'
+
+export default defineConfig(async () => ({
   test: {
+    maxWorkers: await workerSlotLimit(),
     environment: 'node',
     include: ['**/*.test.ts', '**/*.test.mjs'],
     // These suites shell out to real git and build temp trees. vitest's 5s
@@ -11,4 +14,4 @@ export default defineConfig({
     // moves.
     testTimeout: 30_000,
   },
-})
+}))

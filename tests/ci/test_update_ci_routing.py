@@ -11,7 +11,7 @@ Two failure modes this file pins (independent review R15):
 * **Dead dispatch.** A lane the classifier sets can still never reach its job:
   ``desktop_updater=true`` with ``python=false`` used to skip ``tests-os``
   entirely. Here the REAL classifier's output is replayed through the REAL
-  workflow files (composite action -> ``ci.yaml`` detect outputs -> job
+  workflow files (composite action -> ``ci.yml`` detect outputs -> job
   ``if:``/``with:`` -> the called workflow's job ``if:`` -> the rendered step),
   so a gate that does not consume a lane fails here, not on a PR.
 """
@@ -97,8 +97,9 @@ def _on(workflow: dict) -> dict:
     return workflow.get("on", workflow.get(True)) or {}
 
 
-def _detect_outputs(lanes: dict[str, bool], event_name: str = "workflow_dispatch") -> dict[str, Any]:
-    """The classifier's lines -> the composite action's outputs -> ci.yaml ``detect`` outputs.
+def _detect_outputs(lanes: dict[str, bool], event_name: str = "workflow_dispatch",
+                    inputs: dict[str, Any] | None = None) -> dict[str, Any]:
+    """The classifier's lines -> the composite action's outputs -> ci.yml ``detect`` outputs.
 
     Replays a manual dispatch by default: E2E lanes reach their consumers only on a dispatch or a
     release run (pull requests and main pushes force them off), and the routing tests below check
@@ -107,12 +108,12 @@ def _detect_outputs(lanes: dict[str, bool], event_name: str = "workflow_dispatch
     action = _yaml(".github/actions/detect-changes/action.yml")
     action_out = {k: gha.render(v["value"], {"steps": {"classify": {"outputs": raw}}})
                   for k, v in action["outputs"].items()}
-    detect = _yaml(".github/workflows/ci.yaml")["jobs"]["detect"]
+    detect = _yaml(".github/workflows/ci.yml")["jobs"]["detect"]
     gate = next(s for s in detect["steps"] if s.get("id") == "gate-lanes")
     classify = next(s for s in detect["steps"] if s.get("id") == "classify")
     assert classify["uses"] == "./.github/actions/detect-changes"
     steps = {"classify": {"outputs": action_out}}
-    ctx = {"steps": steps, "github": {"event_name": event_name}, "inputs": {}}
+    ctx = {"steps": steps, "github": {"event_name": event_name}, "inputs": dict(inputs or {})}
     steps["gate-lanes"] = {"outputs": workflow_steps.outputs(gate, ctx)}
     return {k: gha.render(v, ctx) for k, v in detect["outputs"].items()}
 
@@ -125,11 +126,12 @@ def _inputs_for(called: str, given: dict[str, Any]) -> dict[str, Any]:
 
 
 def _run_workflow(rel: str, *, inputs: dict[str, Any], detect: dict[str, Any] | None = None,
-                  repo_vars: dict[str, str] | None = None) -> dict:
+                  repo_vars: dict[str, str] | None = None,
+                  event_name: str = "pull_request") -> dict:
     """Which jobs of ``rel`` run on a pull request, recursing into called workflows.
 
     Returns ``{job: {"inputs": ..., "jobs": <child result>}}`` for every job that runs.
-    ``detect`` (ci.yaml only) is the replayed ``detect`` job's outputs. ``repo_vars`` is the
+    ``detect`` (ci.yml only) is the replayed ``detect`` job's outputs. ``repo_vars`` is the
     repository-variable context (``vars.*``); the IoT fork gates its upstream E2E suites on
     ``vars.IOT_RUN_UPSTREAM_E2E``, so a replay must state the value it is replaying.
     """
@@ -154,7 +156,7 @@ def _run_workflow(rel: str, *, inputs: dict[str, Any], detect: dict[str, Any] | 
             all_ran = all(n in ran for n in needs)
             ctx = {
                 "inputs": inputs,
-                "github": {"event_name": "pull_request", "ref_type": "branch"},
+                "github": {"event_name": event_name, "ref_type": "branch"},
                 "vars": dict(repo_vars or {}),
                 "needs": {n: {"outputs": (ran.get(n) or {}).get("outputs", {}),
                               "result": "success" if n in ran else "skipped"} for n in needs},
@@ -188,14 +190,14 @@ _FORK_E2E_ON = {"IOT_RUN_UPSTREAM_E2E": "true"}
 
 
 def _ci_run(lanes: dict[str, bool], *, repo_vars: dict[str, str] | None = _FORK_E2E_ON) -> dict:
-    """Replay ci.yaml for ``lanes`` under an explicit repository-variable context.
+    """Replay ci.yml for ``lanes`` under an explicit repository-variable context.
 
     The IoT fork gates every upstream E2E job behind ``vars.IOT_RUN_UPSTREAM_E2E`` (see
     tests.yml / e2e-desktop-core.yml). The dispatch-coverage tests below assert the routing
     that runs when an operator turns that flag on; ``test_fork_e2e_flag_default_off_*``
     pins the other mode, so both behaviours are covered instead of assumed.
     """
-    return _run_workflow(".github/workflows/ci.yaml", inputs={},
+    return _run_workflow(".github/workflows/ci.yml", inputs={},
                          detect=_detect_outputs(lanes), repo_vars=repo_vars)
 
 
@@ -244,7 +246,7 @@ def _windows_desktop_updater_tests_selected(run: dict) -> bool:
     return expected <= selected
 
 
-# Each real consumer of a lane, as a path of job names from ci.yaml down.
+# Each real consumer of a lane, as a path of job names from ci.yml down.
 _CONSUMERS: dict[str, tuple[tuple[str, ...], ...]] = {
     "e2e_upgrade": (
         ("tests", "e2e-upgrade-plan"),
@@ -428,9 +430,9 @@ def test_gateway_status_routing_names_the_stamp_not_its_prefix_siblings():
 
 def test_every_detect_output_a_lane_sets_is_consumed_by_some_job():
     """A lane output nothing reads is a lane that can never run anything."""
-    ci = _yaml(".github/workflows/ci.yaml")
+    ci = _yaml(".github/workflows/ci.yml")
     text = json.dumps({k: v for k, v in ci["jobs"].items() if k != "detect"})
-    # python_prod's only reader is the deferred Desktop E2E job (`if: false`, see ci.yaml).
+    # python_prod's only reader is the deferred Desktop E2E job (`if: false`, see ci.yml).
     unread = [k for k in ci["jobs"]["detect"]["outputs"]
               if k not in ("event_name", "python_prod") and f"needs.detect.outputs.{k}" not in text]
     assert unread == []
@@ -438,7 +440,7 @@ def test_every_detect_output_a_lane_sets_is_consumed_by_some_job():
 
 # -- shared cross-language fixtures (review D14) --------------------------------------------
 
-# The job (path from ci.yaml down) that runs each lane's consumers of a shared fixture.
+# The job (path from ci.yml down) that runs each lane's consumers of a shared fixture.
 _FIXTURE_LANE_JOBS: dict[str, tuple[str, ...]] = {
     "python": ("tests", "test"),  # pytest on Linux (marker.sh corpus included)
     "rust": ("rust-tests", "bootstrap-installer"),  # cargo test of the Tauri crate
@@ -594,7 +596,7 @@ def test_selection_receipt_does_not_require_the_native_jobs_venv(tmp_path):
 def test_replay_uses_executed_gate_output(monkeypatch):
     path = "apps/desktop/electron/handoff-result.ts"
     assert all(_consumers_reached(_ci_run(_real_classifier([path])), "desktop_updater").values())
-    workflow = _mutated_yaml(monkeypatch, ".github/workflows/ci.yaml")
+    workflow = _mutated_yaml(monkeypatch, ".github/workflows/ci.yml")
     gate = next(s for s in workflow["jobs"]["detect"]["steps"] if s.get("id") == "gate-lanes")
     needle = "    for lane, value in values.items():"
     assert needle in gate["run"]
@@ -865,9 +867,9 @@ def _strict_env(run: dict, path: tuple[str, ...], rel: str, job: str, step_name:
 
 @pytest.mark.parametrize("value", ["upd-txn", "1"])
 def test_strict_acceptance_dispatch_reaches_every_e2e_suite(value):
-    """`gh workflow run ci.yaml -f strict_acceptance=upd-txn` (the batch's acceptance run)."""
+    """`gh workflow run ci.yml -f strict_acceptance=upd-txn` (the batch's acceptance run)."""
     lanes = cc.classify([])  # a dispatch has no diff: every lane on
-    run = _run_workflow(".github/workflows/ci.yaml", inputs={"release": False, "strict_acceptance": value},
+    run = _run_workflow(".github/workflows/ci.yml", inputs={"release": False, "strict_acceptance": value},
                         detect=_detect_outputs(lanes), repo_vars=_FORK_E2E_ON)
     for path, rel, job, step in _STRICT_STEPS:
         assert _strict_env(run, path, rel, job, step) == value, "/".join(path)
@@ -877,7 +879,7 @@ def test_strict_acceptance_dispatch_reaches_every_e2e_suite(value):
 def test_pull_requests_and_main_pushes_never_run_e2e(event_name):
     """E2E suites run only on a release run or a manual dispatch, whatever the diff or labels select."""
     lanes = cc.classify([], run_e2e=True)  # every lane on, as a label or an update-path diff would
-    run = _run_workflow(".github/workflows/ci.yaml", inputs={}, detect=_detect_outputs(lanes, event_name))
+    run = _run_workflow(".github/workflows/ci.yml", inputs={}, detect=_detect_outputs(lanes, event_name))
     for lane in ("e2e", "e2e_upgrade", "e2e_desktop_update"):
         assert not any(_consumers_reached(run, lane).values()), f"{event_name}: {lane} ran"
     assert "e2e-desktop-core" not in run
@@ -906,3 +908,34 @@ def test_run_tests_forwards_the_strict_switch():
     text = (_REPO / "scripts/run_tests.sh").read_text(encoding="utf-8-sig")
     allow = re.search(r"for _test_var in (.*?); do", text, re.DOTALL)
     assert allow and "HERMES_E2E_STRICT_ACCEPTANCE" in allow.group(1).split()
+
+
+def test_windows_arm64_is_path_gated_on_prs_and_fails_open_on_push_and_release():
+    pr_plain = _run_workflow(
+        ".github/workflows/ci.yml", inputs={},
+        detect=_detect_outputs(cc.classify(["agent/x.py"]), "pull_request"),
+        event_name="pull_request",
+    )
+    assert _reached(pr_plain, "tests-os", "os-tests") is not None
+    assert _reached(pr_plain, "tests-os", "os-tests-win-arm64") is None
+
+    pr_arm64 = _run_workflow(
+        ".github/workflows/ci.yml", inputs={},
+        detect=_detect_outputs(cc.classify(["pm/packages.py"]), "pull_request"),
+        event_name="pull_request",
+    )
+    assert _reached(pr_arm64, "tests-os", "os-tests-win-arm64") is not None
+
+    push_main = _run_workflow(
+        ".github/workflows/ci.yml", inputs={},
+        detect=_detect_outputs(cc.classify([]), "push"),
+        event_name="push",
+    )
+    assert _reached(push_main, "tests-os", "os-tests-win-arm64") is not None
+
+    release_run = _run_workflow(
+        ".github/workflows/ci.yml", inputs={"release": True},
+        detect=_detect_outputs(cc.classify(["agent/x.py"]), "workflow_dispatch", {"release": True}),
+        event_name="workflow_dispatch",
+    )
+    assert _reached(release_run, "tests-os", "os-tests-win-arm64") is not None

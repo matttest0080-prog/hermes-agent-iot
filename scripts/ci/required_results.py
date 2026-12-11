@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Strict CI aggregate gate (shared by ci.yaml and the stable orchestrator).
+"""Strict CI aggregate gate (shared by ci.yml and the stable orchestrator).
 
 Behavior tests: tests/ci/test_required_results.py
 
@@ -41,8 +41,8 @@ import urllib.parse
 import urllib.request
 from typing import Any, Callable
 
-# The deferred Desktop E2E: the only skip a strict run tolerates.
-DEFERRED_JOBS = ("e2e-desktop",)
+# Deferred jobs excluded from strict release mode (none currently).
+DEFERRED_JOBS: tuple[str, ...] = ()
 EXCLUDED_JOBS = frozenset(DEFERRED_JOBS)
 
 NEEDS_JSON_OUTPUT = "needs-json"
@@ -53,7 +53,7 @@ NEEDS_JSON_OUTPUT = "needs-json"
 # rather than a release.
 _UPDATE_CONSUMER_LANES = {
     "tests": ("python", "e2e", "e2e_upgrade"),
-    "tests-os": ("python", "desktop_updater", "e2e", "e2e_upgrade"),
+    "tests-os": ("python", "desktop_updater", "windows_arm64", "e2e", "e2e_upgrade"),
     "e2e-desktop-update": ("e2e_desktop_update",),
     "remote-backends": ("remote_backends",),
     "catalog-tests": ("catalog",),

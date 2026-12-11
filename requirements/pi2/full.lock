@@ -232,7 +232,6 @@ cryptography==50.0.2 ; sys_platform == 'linux' \
     --hash=sha256:fdd28f912fccfec1846a94e2e1e8f9b0012f557f0c46fe4f3eb0d7a87afcf90b
     # via
     #   google-auth
-    #   hermes-pi2-full-lock
     #   pyjwt
 defusedxml==0.7.1 ; sys_platform == 'linux' \
     --hash=sha256:1bb3032db185915b62d7c6209c5a8792be6a32ab2fedacc84e01b52c51aa3e69 \
@@ -680,10 +679,6 @@ psutil==7.2.2 ; sys_platform == 'linux' \
     --hash=sha256:b0726cecd84f9474419d67252add4ac0cd9811b04d61123054b9fb6f57df6e9e \
     --hash=sha256:b58fabe35e80b264a4e3bb23e6b96f9e45a3df7fb7eed419ac0e5947c61e47cc \
     --hash=sha256:fd04ef36b4a6d599bbdb225dd1d3f51e00105f6d48a28f006da7f9822f2606d8
-    # via hermes-pi2-full-lock
-ptyprocess==0.7.0 ; sys_platform == 'linux' \
-    --hash=sha256:4b41f3967fce3af57cc7e94b888626c18bf37a083e3651ca8feeb66d492fef35 \
-    --hash=sha256:5c5d0a3b48ceee0b48485e0c26037c0acd7d29765ca3fbb5cb3831d347423220
     # via hermes-pi2-full-lock
 pyasn1==0.6.5 ; sys_platform == 'linux' \
     --hash=sha256:4017b0fce125096b8573b39c989fdb1a4b19cf761e683398184550fea0e66587 \
