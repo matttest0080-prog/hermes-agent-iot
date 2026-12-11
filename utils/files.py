@@ -3,7 +3,6 @@ owner, file signatures for caches, and the JSON and YAML file helpers."""
 
 import errno
 import hashlib
-import io
 import json
 import logging
 import os
@@ -579,18 +578,143 @@ def _roundtrip_load(path: Path):
     return yaml_rt, data if isinstance(data, CommentedMap) else CommentedMap(data or {})
 
 
+def _entry_tail(container, key):
+    """``(node, key, slot)`` of the comment that ends *container[key]*: its deepest last entry.
+    ruamel stores the lines that follow an entry (blank lines, the next section's banner, the
+    next key's description) in that same token, after the entry's own end-of-line comment."""
+    value = container[key]
+    while isinstance(value, (dict, list)) and value and hasattr(value, "ca"):
+        container, key = value, (next(reversed(value)) if isinstance(value, dict) else len(value) - 1)
+        value = container[key]
+    return container, key, 2 if isinstance(container, dict) else 0
+
+
+def _take_following(container, key) -> str:
+    """Detach and return the lines after *container[key]*; its own end-of-line comment stays."""
+    node, k, slot = _entry_tail(container, key)
+    slots = node.ca.items.get(k)
+    token = slots[slot] if slots else None
+    if token is None:
+        return ""
+    own, _, rest = token.value.partition("\n")
+    if rest:
+        if own.strip():
+            token.value = own + "\n"
+        else:
+            slots[slot] = None
+            leaf = node[k]
+            if hasattr(leaf, "ca") and leaf.ca.comment and leaf.ca.comment[0] is token:
+                leaf.ca.comment[0] = None
+    return rest
+
+
+def _give_following(container, key, rest: str) -> None:
+    """Re-attach lines taken by :func:`_take_following` after *container[key]*."""
+    if not rest:
+        return
+    from ruamel.yaml.error import CommentMark
+    from ruamel.yaml.tokens import CommentToken
+
+    node, k, slot = _entry_tail(container, key)
+    slots = node.ca.items.setdefault(k, [None, None, None, None])
+    token = slots[slot]
+    if token is None:
+        slots[slot] = CommentToken("\n" + rest, CommentMark(0), None)
+    else:
+        token.value = token.value + ("" if token.value.endswith("\n") else "\n") + rest
+
+
+def _rt_remove(container, key) -> str:
+    """Remove ``container[key]``; the lines that followed it move to the previous sibling,
+    or to the next sibling's pre-key comment slot when removing the first key."""
+    rest = _take_following(container, key)
+    keys = list(container) if isinstance(container, dict) else list(range(len(container)))
+    idx = keys.index(key)
+    del container[key]
+    if isinstance(container, dict):
+        container.ca.items.pop(key, None)
+    if not rest:
+        return ""
+    if idx > 0:
+        _give_following(container, keys[idx - 1], rest)
+        return ""
+    if container and isinstance(container, dict):
+        from ruamel.yaml.error import CommentMark
+        from ruamel.yaml.tokens import CommentToken
+
+        nxt = next(iter(container))
+        slots = container.ca.items.setdefault(nxt, [None, None, None, None])
+        slots[1] = [CommentToken(rest, CommentMark(0), None)] + (slots[1] or [])
+        return ""
+    return rest
+
+
+def _rt_assign(container, key, value) -> None:
+    """``container[key] = value`` in a round-trip tree. The lines that *followed* the old value
+    (or the old last key when appending a new key) are the next section's banner/description, so
+    they move onto the new tail instead of being dropped or stranded inside an expanded
+    collection. (Lines above an emptied value's entries are placed by the dump itself:
+    ``hermes_yaml._move_comments_above_empty_values``.)"""
+    if key in container or isinstance(container, list):
+        rest = _take_following(container, key)
+    elif container:
+        rest = _take_following(container, next(reversed(container)))
+    else:
+        rest = ""
+    if isinstance(value, (dict, list)) and not hasattr(value, "ca"):
+        value = _rt_value(value)
+    container[key] = value
+    _give_following(container, key, rest)
+
+
+def _same_yaml_data(a: Any, b: Any) -> bool:
+    """Deep data equality: strict about ``True`` vs ``1``, ``.nan`` equal to itself, ``!!pairs``
+    tuples equal to the lists they reload as, and tagged scalars (``!!str 123``, ``!custom x``)
+    compared by tag and value, since ruamel's ``TaggedScalar`` has no ``==`` of its own."""
+    from ruamel.yaml.comments import TaggedScalar
+
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_same_yaml_data(a[k], b[k]) for k in a)
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        return len(a) == len(b) and all(map(_same_yaml_data, a, b))
+    if isinstance(a, TaggedScalar) and isinstance(b, TaggedScalar):
+        return str(a.tag) == str(b.tag) and a.value == b.value
+    if isinstance(a, float) and isinstance(b, float) and a != a and b != b:
+        return True
+    return a == b and isinstance(a, bool) is isinstance(b, bool)
+
+
+def _reads_back_as(text: str, config: Any) -> bool:
+    """Whether *text* loads as *config*. Hermes' own reader (C parser, ~3 ms on the 2.4k-line
+    example config) settles nearly every write; only a disagreement pays for the exact oracle,
+    the round-trip loader that produced *config* (~80 ms), which alone keeps tags like ``!!str``."""
+    with suppress(yaml.YAMLError):  # e.g. an application tag only the round-trip loader knows
+        if _same_yaml_data(yaml.safe_load(text) or {}, config):
+            return True
+    return _same_yaml_data(yaml.roundtrip_yaml().load(text) or {}, config)
+
+
 def _roundtrip_dump(path: Path, yaml_rt, config, *, extra_content: str | None = None) -> None:
-    buffer = io.StringIO()
-    yaml_rt.dump(config, buffer)
-    rendered = buffer.getvalue() + (extra_content or "")
-    # A serializer bug must never atomically replace a readable config with invalid YAML.
+    """Dump *config* to *path*, but only once the text is proven to read back as *config*.
+
+    The round-trip emitter's comment handling has written files that no longer parse (#148524)
+    and files that parse as different values (two list items fused into one string). Either way
+    the file is the user's only copy of their settings, so it is never replaced by text that does
+    not reload as exactly the data being saved."""
+    out = StringIO()
+    yaml_rt.dump(config, out)
+    text = out.getvalue() + (extra_content or "")
     try:
-        parsed = yaml.safe_load(rendered)
-    except yaml.YAMLError as exc:
-        raise ValueError("Refusing to write invalid serialized YAML") from exc
-    if not isinstance(parsed, dict):
-        raise ValueError("Refusing to write a non-mapping YAML config")
-    _atomic_write(path, lambda f: f.write(rendered), prefix=f".{path.stem}_", mode=preserve_file_mode(path))
+        faithful = _reads_back_as(text, config)
+        problem = "the rewritten YAML reads back as different values"
+    except yaml.YAMLError as exc:  # its mark would point into the rewritten text, not the user's file
+        faithful, problem = False, f"the rewritten YAML does not parse ({type(exc).__name__})"
+    if not faithful:
+        # health: allow HX018 -- the config writer's round-trip YAML path; it leaves utils when the YAML helpers get an owner
+        from hermes_cli.config_read_errors import _refuse_overwrite
+        raise _refuse_overwrite(path, "would have been rewritten incorrectly", ValueError(problem),
+                                "Make this change by editing the file directly.")
+    _atomic_write(path, lambda f: f.write(text), prefix=f".{path.stem}_", mode=preserve_file_mode(path))
 
 
 def atomic_roundtrip_yaml_update(path: str | Path, key_path: str, value: Any) -> None:
@@ -675,25 +799,6 @@ def _rt_value(value: Any) -> Any:
     return value
 
 
-def _preserve_empty_sequence_comments(parent, key, current, replacement) -> None:
-    """ruamel cannot emit an emptied block sequence with leading item comments safely.
-
-    Retain the guidance above the mapping key instead of between that key and ``[]``.
-    The latter shape corrupts the following sibling's indentation in ruamel 0.18.x.
-    """
-    if replacement or not current.ca.comment or not current.ca.comment[1]:
-        return
-    comments = current.ca.comment[1]
-    current.ca.comment = None
-    attached = parent.ca.items.get(key)
-    if attached and len(attached) > 3 and attached[3] is comments:
-        attached[3] = None
-    content = "".join(comment.value for comment in comments)
-    content = "\n".join(line.lstrip().removeprefix("#").removeprefix(" ") for line in content.splitlines())
-    parent.yaml_set_comment_before_after_key(key, before=content, indent=parent.lc.col or 0)
-    current.fa.set_flow_style()
-
-
 def atomic_roundtrip_yaml_save(path: str | Path, new_state: dict, *,
                                extra_content_on_create: str | None = None) -> None:
     """Persist a full config-state dict while preserving comments and ordering.
@@ -743,8 +848,7 @@ def atomic_roundtrip_yaml_save(path: str | Path, new_state: dict, *,
         # in place stays flow-style around block entries. A fresh node dumps cleanly either way.
         if value and current and isinstance(value, dict) and isinstance(current, CommentedMap):
             _merge(current, value)
-        elif isinstance(value, list) and isinstance(current, CommentedSeq):
-            _preserve_empty_sequence_comments(dst, key, current, value)
+        elif value and current and isinstance(value, list) and isinstance(current, CommentedSeq):
             _merge_seq(current, value)
         elif not _unchanged(current, value):
             _rt_assign(dst, key, _rt_value(value))
