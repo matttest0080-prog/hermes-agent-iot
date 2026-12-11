@@ -72,6 +72,12 @@ jobs:
 
   tui:
     name: Prebuilt TUI checks
+    # IoT fork: this builds apps/desktop's native helper, which needs an X11
+    # development environment the hosted runner does not carry
+    # ('hud-modifier-monitor-x11.c: fatal error: X11/Xlib.h: No such file').
+    # Upstream builds it on a Blacksmith image that ships those headers. The Pi 2
+    # profile installs no desktop, so the lane is opt-in here.
+    if: vars.IOT_RUN_UPSTREAM_DESKTOP == 'true'
     runs-on: ${{ github.repository_owner == 'NousResearch' && 'blacksmith-4vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 15
     steps:
