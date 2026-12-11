@@ -98,7 +98,11 @@ jobs:
           - name: macOS-only tests
             runner: macos-15
             marker: macos
-            workers: '16'
+            # fork: GitHub-hosted macos-15 has 3 vCPU, not the 12 the 16-worker
+            # figure above was measured on. 16 workers there starve the E2E
+            # platform suites, which then hit their own 60 s turn timeouts
+            # ("timed out waiting for ... reached the model").
+            workers: '3'
           # 16 vCPU (16 workers, as on 32): the job takes ~4 min instead of ~3.2, still
           # ~2 min ahead of the slowest required jobs, for half the price per minute.
           # Not more workers than cores: these files spawn nested PowerShell trees, and
@@ -429,7 +433,7 @@ jobs:
             -m "platforms and not integration" \
             -v --tb=short
         env:
-          HERMES_TEST_WORKERS: '16'
+          HERMES_TEST_WORKERS: '3'
           OPENROUTER_API_KEY: ''
           OPENAI_API_KEY: ''
           NOUS_API_KEY: ''
