@@ -84,6 +84,11 @@ concurrency:
 jobs:
   os-tests:
     name: ${{ matrix.name }}
+    # fork: the macOS platform lane is an upstream E2E suite that assumes a
+    # 12-vCPU Blacksmith mac. On the hosted 3-vCPU image its gateway turns
+    # exceed their own 60 s budget ("timed out waiting for ... reached the
+    # model") even at 3 workers, so make it opt-in like the other E2E lanes.
+    if: matrix.marker != 'macos' || vars.IOT_RUN_UPSTREAM_E2E == 'true'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: ${{ matrix.timeout || 30 }}
     strategy:

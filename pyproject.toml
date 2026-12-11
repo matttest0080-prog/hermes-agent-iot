@@ -4,7 +4,7 @@
 
 [project]
 name = "hermes-agent-iot"
-version = "0.23.6"
+version = "1.0.0"
 description = "IoT and low-resource packaging of Hermes Agent, maintained as a native-compatible fork"
 readme = "README.md"
 # 3.14 is the newest python we know we have wheels for.
@@ -87,7 +87,7 @@ dependencies = [
   # Hardened XML parsing for untrusted input (read_file's DOCX/XLSX parts, Task Scheduler
   # XML): blocks entity expansion and external references. Pure Python, zero deps.
   # fork note: upstream gates this on 3.14; kept as upstream wrote it, like the other
-  # deps the v0.23.6 sync introduced (aiohttp, qrcode, cryptography, python-multipart,
+  # deps the v1.0.0 sync introduced (aiohttp, qrcode, cryptography, python-multipart,
   # ptyprocess, pywin32). Pi2B runs 3.13 and simply does not get the hardening.
   "defusedxml==0.7.1; python_version >= '3.14'",
   # Markdown -> HTML conversion for rich message delivery (Matrix
@@ -522,20 +522,20 @@ azure-identity = ["azure-identity==1.26.0"]
 termux = [
   # Baseline Android / Termux path for reliable fresh installs.
   "python-telegram-bot[webhooks]==22.8",
-  "hermes-agent-iot[cron]==0.23.6",
-  "hermes-agent-iot[mcp]==0.23.6",
-  "hermes-agent-iot[acp]==0.23.6",
+  "hermes-agent-iot[cron]==1.0.0",
+  "hermes-agent-iot[mcp]==1.0.0",
+  "hermes-agent-iot[acp]==1.0.0",
 ]
 termux-all = [
   # Best-effort "install all" profile for Termux. Same policy as [all]:
   # only includes extras that are not prepared on demand by PM.
   # Backends like telegram/slack/feishu lazy-install at
   # first use, so they're no longer eager-installed here.
-  "hermes-agent-iot[termux]==0.23.6",
-  "hermes-agent-iot[google]==0.23.6",
-  "hermes-agent-iot[sms]==0.23.6",
-  "hermes-agent-iot[web]==0.23.6",
-  "hermes-agent-iot[pty]==0.23.6",
+  "hermes-agent-iot[termux]==1.0.0",
+  "hermes-agent-iot[google]==1.0.0",
+  "hermes-agent-iot[sms]==1.0.0",
+  "hermes-agent-iot[web]==1.0.0",
+  "hermes-agent-iot[pty]==1.0.0",
 ]
 feishu = ["lark-oapi==1.7.5", "qrcode==7.4.2"]
 google = [
@@ -594,24 +594,24 @@ all = [
   # [all], `uv sync --locked` on Windows tried to build it from sdist
   # and failed on `make`. Lazy-install routes that build to first use,
   # where the user is expected to have a toolchain available.
-  "hermes-agent-iot[cron]==0.23.6",
-  "hermes-agent-iot[pty]==0.23.6",
-  "hermes-agent-iot[mcp]==0.23.6",
-  "hermes-agent-iot[uvloop]==0.23.6",
-  "hermes-agent-iot[sms]==0.23.6",
-  "hermes-agent-iot[acp]==0.23.6",
-  "hermes-agent-iot[google]==0.23.6",
-  "hermes-agent-iot[web]==0.23.6",
-  "hermes-agent-iot[youtube]==0.23.6",
+  "hermes-agent-iot[cron]==1.0.0",
+  "hermes-agent-iot[pty]==1.0.0",
+  "hermes-agent-iot[mcp]==1.0.0",
+  "hermes-agent-iot[uvloop]==1.0.0",
+  "hermes-agent-iot[sms]==1.0.0",
+  "hermes-agent-iot[acp]==1.0.0",
+  "hermes-agent-iot[google]==1.0.0",
+  "hermes-agent-iot[web]==1.0.0",
+  "hermes-agent-iot[youtube]==1.0.0",
 ]
 
 # Fork profile extras: the Pi2 / IoT install surfaces. They self-reference the
 # fork distribution so a pip install resolves exactly the pins this release
 # locked (upstream has no equivalent profiles).
-minimal = ["hermes-agent-iot[cli,pty]==0.23.6"]
-iot = ["hermes-agent-iot[minimal,mcp,acp,homeassistant,mqtt,sms]==0.23.6"]
-rag = ["hermes-agent-iot[iot,honcho]==0.23.6"]
-full = ["hermes-agent-iot[all]==0.23.6"]
+minimal = ["hermes-agent-iot[cli,pty]==1.0.0"]
+iot = ["hermes-agent-iot[minimal,mcp,acp,homeassistant,mqtt,sms]==1.0.0"]
+rag = ["hermes-agent-iot[iot,honcho]==1.0.0"]
+full = ["hermes-agent-iot[all]==1.0.0"]
 
 [dependency-groups]
 # Build and test tooling never ships in runtime payloads.
@@ -726,7 +726,7 @@ conflicts = [
 ]
 override-dependencies = [
   # Fork: transitive security pins, reverted by any `uv lock` that does not carry them
-  # (observed 2026-12-09 during the v0.23.6 sync). GHSA-3qgw-g8j9-rcg4 (semver ReDoS),
+  # (observed 2026-12-09 during the v1.0.0 sync). GHSA-3qgw-g8j9-rcg4 (semver ReDoS),
   # and the filelock family fixed in 4.3.0.
   "semver>=3.1.3,<4",
   "filelock>=4.3.0,<5",
