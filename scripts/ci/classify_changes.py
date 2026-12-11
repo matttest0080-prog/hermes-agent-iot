@@ -19,7 +19,7 @@ Lanes:
   manifests.
 * ``e2e``, ``e2e_upgrade``, ``e2e_desktop_core``, ``e2e_desktop_update`` —
   the end-to-end suites. The classifier still says which suites a diff
-  touches (``_E2E_LANES``, the ``run-e2e`` label), but ci.yaml's ``detect``
+  touches (``_E2E_LANES``, the ``run-e2e`` label), but ci.yml's ``detect``
   gate forces these lanes off on pull requests and pushes to main: the E2E
   suites run only on a release run or a manual dispatch.
 * ``frontend``    — TS typecheck matrix + desktop build, and the WhatsApp

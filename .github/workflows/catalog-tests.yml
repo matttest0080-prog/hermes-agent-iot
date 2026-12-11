@@ -1,6 +1,6 @@
 name: Catalog tests
 
-# The tests that read plugin-catalog entries and contributor email maps. ci.yaml
+# The tests that read plugin-catalog entries and contributor email maps. ci.yml
 # calls this INSTEAD of the full Python suite when a PR changes only catalog
 # entry data (the classifier's `catalog` lane): a one-entry PR used to run 23k
 # tests on three OSes, where unrelated flakes blocked it. The structural and

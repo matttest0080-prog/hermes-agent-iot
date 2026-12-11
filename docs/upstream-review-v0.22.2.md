@@ -107,7 +107,7 @@ Follow-up repairs the merge needed afterwards (each its own commit, all verified
 | OSV scan | **0 findings** after restoring the pins and bumping mcp (the merge had 49 npm rows across 8 packages plus 4 PyPI packages in `uv.lock`) | CI `Scan lockfiles / osv-scan` on head `d30913fe80` |
 | Packaging / metadata tests | version assertions pass; the two `test_setup_*` extras-dependent CLI tests fail identically at the pre-bump tree (overlay env lacks the extra deps — harness, not the bump) | `uv run --python 3.12 --no-project --with pytest … pytest tests/test_iot_packaging_profiles.py tests/test_termux_all_extra_compat.py tests/test_packaging_metadata.py tests/test_project_metadata.py` |
 | MCP OAuth tests | **27 passed** with `mcp==2.2.0` installed | `pytest tests/tools/test_mcp_oauth_manager.py` |
-| Release-graph threading | **1 passed, 5 skipped** (fork keeps `ci.yml`, so `require_upstream_ci_yaml` skips the `ci.yaml` contract) | `pytest tests/ci/test_stable_release_commit_threading.py` |
+| Release-graph threading | **1 passed, 5 skipped** (fork keeps `ci.yml`, so `require_upstream_ci_yaml` skips the `ci.yml` contract) | `pytest tests/ci/test_stable_release_commit_threading.py` |
 | Version / lock consistency | `hermes_cli/__init__.py` and `pyproject.toml` both `0.22.2.post1`; `uv.lock` carries 23 `==0.22.2.post1` specifiers | `grep` on the worktree |
 | Remote verification | `git ls-remote matttest refs/heads/sync/upstream-v0.22.2` == local HEAD `d30913fe80` | after each non-force push |
 

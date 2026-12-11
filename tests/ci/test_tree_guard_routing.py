@@ -4,7 +4,7 @@ The /tmp-literal, Bash-shebang and AGENTS.md-size guards read catalog YAML, docs
 frontend AGENTS.md files as well as Python. Gated on detect's `python` lane, a PR that changed only
 such files skipped them and main's push was the first run to report the finding (#152338 put a
 literal /tmp in plugin-catalog/memtomem.yaml that way). Here the real classifier's lanes for a
-one-file diff are replayed through ci.yaml and the workflows it calls.
+one-file diff are replayed through ci.yml and the workflows it calls.
 """
 
 from __future__ import annotations

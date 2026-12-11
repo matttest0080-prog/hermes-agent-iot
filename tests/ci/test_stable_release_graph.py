@@ -427,11 +427,11 @@ def test_a_skipped_upgrade_arm_never_skips_a_gated_publish_job():
 
 
 def test_all_applicable_ci_jobs_are_aggregated():
-    jobs = workflow("ci.yaml")["jobs"]
+    jobs = workflow("ci.yml")["jobs"]
     checks = {name for name, job in jobs.items() if "uses" in job}
     assert checks <= set(jobs["all-checks-pass"]["needs"])
     assert "e2e-desktop" not in jobs
-    assert "workflow_call" in workflow("ci.yaml")["on"]
+    assert "workflow_call" in workflow("ci.yml")["on"]
 
 
 def test_claim_custody_and_final_payload_identity_reach_every_privileged_phase():

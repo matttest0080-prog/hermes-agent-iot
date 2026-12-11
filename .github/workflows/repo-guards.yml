@@ -1,6 +1,6 @@
 name: Repository guards
 
-# Every cheap repository check that ci.yaml starts right after `detect`, as ONE job on one runner.
+# Every cheap repository check that ci.yml starts right after `detect`, as ONE job on one runner.
 #
 # Each of these used to be its own job (most of them their own workflow file) on the same
 # blacksmith-4vcpu-ubuntu-2404 runner: a 2s checkout, 0-13s of work, and a full billed minute.

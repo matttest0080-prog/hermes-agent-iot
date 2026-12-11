@@ -225,7 +225,7 @@ A cell whose fix is an open PR wraps only its final assertions in
 the cell: it XFAILs on exactly that gap's message, fails on anything else, and passes
 once the fix lands, whichever merges first. An acceptance run of an integrated batch
 refuses that allowance: `HERMES_E2E_STRICT_ACCEPTANCE=<owner>` (the `strict_acceptance`
-dispatch input of `ci.yaml` and `windows-install-update-e2e.yml`, e.g.
+dispatch input of `ci.yml` and `windows-install-update-e2e.yml`, e.g.
 `gh workflow run windows-install-update-e2e.yml --ref <branch> -f strict_acceptance=upd-txn`)
 turns every gap whose reason starts with `<owner>:` into a failure (`1`: every gap). Kill points are observed states (a git child in the process tree by its argv, git held
 inside its checkout by a filter with `index.lock` present, HEAD read from the ref files, the hand-off's update child plus its marker), never sleeps.

@@ -333,7 +333,7 @@ def test_gate_scripts_run_from_the_gate_jobs_sparse_checkout(tmp_path):
     required check red on every PR, and the report steps' failure would pass silently."""
     yaml = pytest.importorskip("hermes_yaml")
     root = SCRIPT.parents[2]
-    gate = yaml.safe_load((root / ".github/workflows/ci.yaml").read_text(encoding="utf-8"))["jobs"]["all-checks-pass"]
+    gate = yaml.safe_load((root / ".github/workflows/ci.yml").read_text(encoding="utf-8"))["jobs"]["all-checks-pass"]
     sparse = next(s["with"]["sparse-checkout"] for s in gate["steps"] if "sparse-checkout" in s.get("with", {}))
     for rel in sparse.split():
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)

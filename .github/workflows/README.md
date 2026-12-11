@@ -11,7 +11,7 @@ workflow wins. Fix this file in the same PR.
 
 - [Map](#map)
 - [Things to know first](#things-to-know-first)
-- [Regular CI: `ci.yaml`](#regular-ci-ciyaml)
+- [Regular CI: `ci.yml`](#regular-ci-ciyaml)
 - [Standalone PR / main checks](#standalone-pr--main-checks)
 - [PR helpers](#pr-helpers)
 - [Post-merge automation on `main`](#post-merge-automation-on-main)
@@ -27,7 +27,7 @@ workflow wins. Fix this file in the same PR.
 
 ```
 pull_request / push main
- ├─ ci.yaml  (CI)  ── detect ──┬─ tests.yml ─────────────── (e2e jobs: release/dispatch only)
+ ├─ ci.yml  (CI)  ── detect ──┬─ tests.yml ─────────────── (e2e jobs: release/dispatch only)
  │                             ├─ tests-os.yml ──────────── windows-install-update-e2e.yml
  │                             ├─ lint.yml, js-tests.yml, rust-tests.yml, catalog-tests.yml
  │                             ├─ remote-backends.yml, bootstrap-installer.yml, docs-site-checks.yml
@@ -46,7 +46,7 @@ PR labeled run-e2e       → label-rerun.yml (reruns CI, Docker, Nix)
 schedule daily 06:41 UTC → canary-release.yml → (release.py dispatches) stable-release.yml
                                                  └─ track-canary-red job → one `install-e2e-red` tracker issue
 
-release.py release       → stable-release.yml ─┬─ ci.yaml (release: true, strict gate)
+release.py release       → stable-release.yml ─┬─ ci.yml (release: true, strict gate)
  (pushes rc.N-vX.Y.Z,                          ├─ docker.yml (release-phase test → publish)
   dispatches on main)                          ├─ nix.yml, pm-bundle.yml, termux-verify.yml
                                                ├─ windows-venv-e2e.yml, install-e2e.yml
@@ -63,9 +63,9 @@ Stable Release completed (failed) → stable-release-publication.yml (rerun fail
 
 | Kind | What starts it | Files |
 |---|---|---|
-| Entry point | `pull_request`, `push`, `schedule`, `workflow_run`, `workflow_dispatch`, `release` | `ci.yaml`, `docker.yml`, `nix.yml`, `canary-release.yml`, `stable-release.yml`, and the others under the headings below |
-| Reusable only | Another workflow's `uses: ./.github/workflows/<file>` | Most `ci.yaml` children (`tests.yml`, `lint.yml`, …), `desktop-bundle-smoke.yml` (also dispatchable), `install-e2e-run.yml`, `install-e2e-{windows,macos}-run.yml` |
-| Both | Its own triggers **and** a caller | `nix.yml`, `docker.yml`, `pm-bundle.yml`, `termux-verify.yml`, `windows-venv-e2e.yml`, `windows-install-update-e2e.yml`, `install-e2e.yml`, `desktop-bundled-release.yml`, `ci.yaml`, `archive-inputs.yml` |
+| Entry point | `pull_request`, `push`, `schedule`, `workflow_run`, `workflow_dispatch`, `release` | `ci.yml`, `docker.yml`, `nix.yml`, `canary-release.yml`, `stable-release.yml`, and the others under the headings below |
+| Reusable only | Another workflow's `uses: ./.github/workflows/<file>` | Most `ci.yml` children (`tests.yml`, `lint.yml`, …), `desktop-bundle-smoke.yml` (also dispatchable), `install-e2e-run.yml`, `install-e2e-{windows,macos}-run.yml` |
+| Both | Its own triggers **and** a caller | `nix.yml`, `docker.yml`, `pm-bundle.yml`, `termux-verify.yml`, `windows-venv-e2e.yml`, `windows-install-update-e2e.yml`, `install-e2e.yml`, `desktop-bundled-release.yml`, `ci.yml`, `archive-inputs.yml` |
 
 A reusable workflow does not show up as its own run in the Actions tab. Its
 jobs appear inside the caller's run, under the caller's job name (for example
@@ -88,10 +88,10 @@ The pattern repeats across files:
 - **Pull requests:** one run per PR per workflow. A new push cancels the older
   run (`cancel-in-progress: true` for `pull_request`).
 - **Dispatches on a side branch** (`refs/heads/*` other than `main`): keyed on
-  `github.ref`; in `ci.yaml` a newer dispatch on the same branch cancels the
+  `github.ref`; in `ci.yml` a newer dispatch on the same branch cancels the
   older run, so a re-dispatch never queues behind a stale one.
 - **Pushes to `main`, dispatches on `main` or a tag:** keyed on `github.ref`.
-  `ci.yaml` does not set `cancel-in-progress` for them (GitHub may still
+  `ci.yml` does not set `cancel-in-progress` for them (GitHub may still
   replace a *pending* run in the group). Some children (`tests.yml`,
   `lint.yml`, …) still use `cancel-in-progress` for non-tag refs.
 - **Release / `commit`-pinned calls:** keyed on `github.run_id`, never
@@ -116,7 +116,7 @@ did not select it. In release mode a skipped required job **fails** the gate
 
 ### Forks and secrets
 
-- `ci.yaml` runs PR-controlled code. It never gets `secrets: inherit` or
+- `ci.yml` runs PR-controlled code. It never gets `secrets: inherit` or
   GitHub App credentials. Do not add them.
 - Jobs that need secrets either run only on `main` pushes or dispatches
   (`docker.yml` publish, `archive-inputs.yml`, `deploy-site.yml`) or check the
@@ -166,7 +166,7 @@ GET and the commit 404s.
 
 ---
 
-## Regular CI: `ci.yaml`
+## Regular CI: `ci.yml`
 
 **Name:** `CI`. **Required check:** `All required checks pass (v2)`.
 
@@ -193,7 +193,7 @@ The classifier fails **open**:
 - `python` is a denylist. It is off only when every changed file is provably
   prose, frontend-only, Docker meta, Nix-only, or catalog entry data.
 
-Then a gate step in `ci.yaml` rewrites the result:
+Then a gate step in `ci.yml` rewrites the result:
 
 - The `e2e*` lanes are forced **false** unless the run is a release or a
   `workflow_dispatch`. A diff or a label cannot turn them on for a PR or a push.
@@ -216,7 +216,7 @@ Then a gate step in `ci.yaml` rewrites the result:
 | `scan` | Python files, `.pth`, setup hooks |
 | `npm_lock` | `pnpm-lock.yaml` or any `package-lock.json` |
 | `docker_meta` | Dockerfiles and Docker scripts |
-| `docker`, `nix` | slow lanes, read by `docker.yml` and `nix.yml` (not by `ci.yaml`) |
+| `docker`, `nix` | slow lanes, read by `docker.yml` and `nix.yml` (not by `ci.yml`) |
 | `e2e`, `e2e_upgrade`, `e2e_desktop_core`, `e2e_desktop_update` | computed, then forced off except on release or dispatch |
 
 A cross-language fixture (`_SHARED_FIXTURE_CONSUMERS`) also turns on the lanes
@@ -266,7 +266,7 @@ step fails the job, and the `review-status-*` artifacts the live PR comment read
 their names. The jobs were split only by history: each paid its own checkout and a
 full billed minute for a few seconds of work.
 
-Not part of `ci.yaml`: the Docker image build, `nix flake check`, and the OSV
+Not part of `ci.yml`: the Docker image build, `nix flake check`, and the OSV
 scan. Docker and Nix run in their own workflows. A reusable-workflow call
 keeps the caller run "in progress", and GitHub refuses `gh run rerun` on a run
 that is in progress, so one slow job would block reruns of the fast required
@@ -318,13 +318,13 @@ When a new job joins the required set, bump the version here and in the
 
 ```sh
 # Full CI on a branch, E2E included, lenient gate
-gh workflow run ci.yaml --ref my-branch
+gh workflow run ci.yml --ref my-branch
 
 # Same, with the strict release gate
-gh workflow run ci.yaml --ref my-branch -f release=true
+gh workflow run ci.yml --ref my-branch -f release=true
 
 # Acceptance: let tracked known_failure gaps FAIL instead of xfail
-gh workflow run ci.yaml --ref my-branch -f strict_acceptance=upd-txn
+gh workflow run ci.yml --ref my-branch -f strict_acceptance=upd-txn
 ```
 
 To get the Docker and Nix slow lanes on a PR without a dispatch, add the
@@ -358,7 +358,7 @@ branch protection.
 | `ci-review-comment.yml`, **CI review comment** | `workflow_run` of `CI`, `types: [in_progress]` | Polls the CI run and the sibling Docker run for up to ~50 min. Keeps one live review comment on the PR up to date. Always runs scripts from the default branch. **Skips** non-PR runs and PRs from forks. A first-time contributor's run starts it only after a maintainer approves it, because `in_progress` fires then. One poller per head repo+branch; a newer CI run cancels the old poller. |
 | `plugin-catalog-trusted-tier.yml`, **Plugin catalog trusted tier** | `workflow_run` of the relay | Posts the required `Plugin catalog trusted-tier approval` commit status on every PR head: failure while the PR adds an entry at `official`/`verified`, moves one onto those tiers or newly sets `default: true` without an approval from teknium1 or unsupportedpastels, success otherwise. Not `pull_request_target`: that event ends in `startup_failure` in this organisation. Runs the default branch's script and reads the PR only through the API, so a PR cannot edit the gate judging it. |
 | `plugin-catalog-review-relay.yml`, **Plugin catalog review relay** | `pull_request` (opened, synchronize, reopened, edited); `pull_request_review` (submitted, edited, dismissed) | No logic, no permissions: its completion wakes the trusted-tier gate so every push and review re-evaluates the status. Its run title `Relay PR <n>` tells the gate which PR to read, since `workflow_run` carries no PR for a fork. |
-| `label-rerun.yml`, **Label rerun** | `pull_request: labeled` | Only for the `run-e2e` label. Cancels the head commit's `ci.yaml`, `docker.yml` and `nix.yml` runs if they are still going, then reruns them. Their `detect` reads the live labels, so Docker and Nix build. Exits if the PR head moved. The E2E suites stay off. |
+| `label-rerun.yml`, **Label rerun** | `pull_request: labeled` | Only for the `run-e2e` label. Cancels the head commit's `ci.yml`, `docker.yml` and `nix.yml` runs if they are still going, then reruns them. Their `detect` reads the live labels, so Docker and Nix build. Exits if the PR head moved. The E2E suites stay off. |
 
 ---
 
@@ -464,7 +464,7 @@ Long-form reference: `website/docs/developer-guide/stable-releases.md`.
 
   | Lane (default) | Jobs it controls |
   |---|---|
-  | `ci` (on) | `ci` → `ci.yaml` with `release: true` |
+  | `ci` (on) | `ci` → `ci.yml` with `release: true` |
   | `docker` (on), `docker-tests` (on) | `docker` (test phase), `publish-docker` |
   | `nix` (on) | `nix` → `nix.yml` with `release: true` |
   | `pm-bundle` (on) | `pm-bundle` |
@@ -483,7 +483,7 @@ Long-form reference: `website/docs/developer-guide/stable-releases.md`.
   `release-phase: publish`), `publication`, and finally `complete`
   ("Stable release is green").
 - **Concurrency:** group `stable-release`, queued, shared with publication.
-- **Secrets:** called workflows get `secrets: inherit`, **except `ci.yaml`**.
+- **Secrets:** called workflows get `secrets: inherit`, **except `ci.yml`**.
 
 `stable-release-publication.yml`, **Stable Release Publication**
 
@@ -595,7 +595,7 @@ gh workflow run windows-install-update-e2e.yml --ref <branch> -f strict_acceptan
 | `canary-release.yml` | Canary Release | cron daily 06:41, dispatch | none |
 | `catalog-tests.yml` | Catalog tests | R | ci |
 | `ci-review-comment.yml` | CI review comment | workflow_run(CI in_progress) | none |
-| `ci.yaml` | CI | PR, main, dispatch, call | stable, canary-e2e |
+| `ci.yml` | CI | PR, main, dispatch, call | stable, canary-e2e |
 | `codeql-canaries.yml` | CodeQL canaries | cron Mon 09:45, PR (paths), dispatch | none |
 | `codeql.yml` | CodeQL | cron Mon 07:45, dispatch, call | codeql-canaries |
 | `deploy-site.yml` | Deploy Site | main (paths), release published, dispatch | skills-index (dispatch) |
@@ -649,7 +649,7 @@ coverage:
   directory calls it.
 - Some file header comments are older than the "E2E only on release or
   dispatch" rule. For example, `windows-install-update-e2e.yml` says it runs
-  on every push to `main`. The `detect` gate in `ci.yaml` is authoritative:
+  on every push to `main`. The `detect` gate in `ci.yml` is authoritative:
   the E2E lanes are off for every PR and every push.
 - The `push: tags` / `release: published` triggers (`live-providers`,
   `deploy-site` Vercel job) do not fire for tags and

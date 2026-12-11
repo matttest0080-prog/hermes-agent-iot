@@ -1,6 +1,6 @@
 """A small evaluator for the GitHub Actions expression subset our workflows gate on.
 
-Enough to replay ``detect`` -> ``ci.yaml`` job ``if:``/``with:`` -> a called
+Enough to replay ``detect`` -> ``ci.yml`` job ``if:``/``with:`` -> a called
 workflow's job ``if:`` and its ``${{ }}``-rendered step text, so a test can feed
 the real classifier's output through the real workflow files instead of
 asserting booleans in isolation. Anything outside the subset raises

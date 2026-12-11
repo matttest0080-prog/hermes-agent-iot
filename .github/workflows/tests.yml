@@ -8,7 +8,7 @@ on:
         type: string
         default: ''
       # The E2E jobs below are slow lanes (scripts/ci/classify_changes.py).
-      # ci.yaml passes the classifier's answer; a caller that passes nothing
+      # ci.yml passes the classifier's answer; a caller that passes nothing
       # gets every job.
       e2e:
         description: Run the e2e job (tests/e2e except the upgrade suite).

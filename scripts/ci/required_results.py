@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Strict CI aggregate gate (shared by ci.yaml and the stable orchestrator).
+"""Strict CI aggregate gate (shared by ci.yml and the stable orchestrator).
 
 Behavior tests: tests/ci/test_required_results.py
 

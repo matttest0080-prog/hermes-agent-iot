@@ -620,7 +620,7 @@ def test_every_lane_reaches_the_composite_action():
 
 def test_classifier_runs_in_the_detect_jobs_sparse_checkout(tmp_path):
     """The detect job checks out only its sparse list; an import outside it fails CI on every PR."""
-    steps = _yaml(".github/workflows/ci.yaml")["jobs"]["detect"]["steps"]
+    steps = _yaml(".github/workflows/ci.yml")["jobs"]["detect"]["steps"]
     sparse = next(s["with"]["sparse-checkout"] for s in steps if "sparse-checkout" in s.get("with", {}))
     for rel in sparse.split():
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -642,7 +642,7 @@ def test_ci_jobs_only_gate_on_detect_outputs_that_detect_actually_declares():
     The lane then reports "skipping" on every PR, forever, and nothing goes red
     — there is no error for referencing an output a job never declared. That is
     exactly how the ``rust`` lane shipped dead: the classifier emitted it and
-    the composite action re-exported it, but ci.yaml's ``detect`` job did not,
+    the composite action re-exported it, but ci.yml's ``detect`` job did not,
     so ``needs.detect.outputs.rust`` was never anything but "".
     """
     ci = _yaml(".github/workflows/ci.yml")

@@ -19,9 +19,9 @@ from hermes_platform.resolver import locate_command
 from scripts.ci import check_ci_budgets
 
 ROOT = Path(__file__).resolve().parents[2]
-CI_WORKFLOW = ROOT / ".github/workflows/ci.yaml"
+CI_WORKFLOW = ROOT / ".github/workflows/ci.yml"
 _EXPR_RE = re.compile(r"\$\{\{\s*([^}]+?)\s*\}\}")
-# Jobs in ci.yaml / its reusable workflows intentionally exempt from per-lane execution budgets
+# Jobs in ci.yml / its reusable workflows intentionally exempt from per-lane execution budgets
 # (the aggregator job running the budget check itself, plus heavy conditional/release E2E lanes).
 EXEMPT_CI_JOBS: tuple[str, ...] = (
     "All required checks pass (v2)",
@@ -271,7 +271,7 @@ def test_every_ci_workflow_job_is_budgeted_or_explicitly_exempt():
     stale_patterns = [b.pattern for b in budgets if b.pattern not in matched_patterns]
     assert not unmapped, f"CI jobs missing from ci_budgets.json and EXEMPT_CI_JOBS: {unmapped}"
     assert not both, f"CI jobs listed as both budgeted and exempt: {both}"
-    assert not stale_patterns, f"Budget patterns matching no job in ci.yaml reusable workflows: {stale_patterns}"
+    assert not stale_patterns, f"Budget patterns matching no job in ci.yml reusable workflows: {stale_patterns}"
 
 
 def _replay_budget_step(cwd: Path, script: str) -> subprocess.CompletedProcess[str]:

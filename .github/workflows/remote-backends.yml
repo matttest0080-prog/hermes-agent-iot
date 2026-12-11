@@ -8,9 +8,9 @@ name: Remote terminal backends
 # This job provides one: a throwaway sshd container on 127.0.0.1 that accepts a
 # keypair generated for this run only (scripts/ci/start_test_sshd.sh), plus the
 # runner's own Docker daemon with a small public image. No secrets are involved
-# and none may be added: ci.yaml runs PR-controlled code.
+# and none may be added: ci.yml runs PR-controlled code.
 #
-# ci.yaml calls this only when a PR touches the backends (the classifier's
+# ci.yml calls this only when a PR touches the backends (the classifier's
 # `remote_backends` lane) and on every push to main.
 
 on:

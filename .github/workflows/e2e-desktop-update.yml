@@ -36,7 +36,7 @@ jobs:
     # on 16 than on 32 vCPU, so it was not halved again.
     runs-on: ${{ matrix.cell == 'build-fail' && 'blacksmith-16vcpu-ubuntu-2404' || 'blacksmith-8vcpu-ubuntu-2404' }}
     timeout-minutes: 30
-    # Required whenever the e2e_desktop_update lane fires (see ci.yaml): it was
+    # Required whenever the e2e_desktop_update lane fires (see ci.yml): it was
     # advisory until it proved stable, and every main push shard since has passed.
     strategy:
       fail-fast: false
