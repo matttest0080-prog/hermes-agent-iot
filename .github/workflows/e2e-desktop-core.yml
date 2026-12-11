@@ -30,6 +30,9 @@ concurrency:
 jobs:
   core:
     name: Desktop core E2E (Linux, ${{ matrix.shard }}/${{ strategy.job-total }})
+    # fork: upstream E2E suites are opt-in; this one also needs X11 headers and a
+    # larger runner than this repo has. Set IOT_RUN_UPSTREAM_E2E=true to run it.
+    if: vars.IOT_RUN_UPSTREAM_E2E == 'true'
     runs-on: ubuntu-24.04
     # Each shard stops after 5 failures (maxFailures); this bound is for a hang.
     timeout-minutes: 40

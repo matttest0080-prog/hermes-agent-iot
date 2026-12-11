@@ -156,7 +156,7 @@ jobs:
   e2e:
     # The core suites spawn real serve / gateway / tui_gateway / MCP / SQLite
     # writer processes per test; a 4-vCPU runner serialises them into timeouts.
-    if: inputs.e2e
+    if: inputs.e2e && vars.IOT_RUN_UPSTREAM_E2E == 'true'  # fork: upstream E2E suites are opt-in
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -330,10 +330,12 @@ jobs:
     # Its own job: it needs full history + tags, bubblewrap, and one file
     # runs ~5-15 min. Sharded by suite directory (see e2e-upgrade-plan).
     name: e2e-upgrade (${{ matrix.shard }})
+    # fork: upstream E2E suites are opt-in (see tests-js / e2e-desktop-core too).
+    if: vars.IOT_RUN_UPSTREAM_E2E == 'true'
     needs: e2e-upgrade-plan
     # 8 vCPU ran each moved shard within 13% of 16; git was already 11% slower on 16
     # than on 32 vCPU, so it was not halved again.
-    runs-on: ${{ matrix.shard == 'git' && 'blacksmith-16vcpu-ubuntu-2404' || 'blacksmith-8vcpu-ubuntu-2404' }}
+    runs-on: ${{ matrix.shard == 'git' && 'ubuntu-24.04' || 'ubuntu-24.04' }}
     timeout-minutes: 60
     strategy:
       fail-fast: false

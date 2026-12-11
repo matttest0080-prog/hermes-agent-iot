@@ -133,7 +133,11 @@ from agent.credential_pool_model_cooldowns import pool_failure_reason
 from agent.credential_pool_plugin import external_process_client_credentials, main_pool_row
 from agent.custom_entry_pool import custom_runtime_name, entry_scoped_pool, pool_for_aux_provider
 from agent.message_metadata import data_use_requirement, without_data_use
-from agent.model_metadata import MINIMUM_CONTEXT_LENGTH, get_model_context_length
+from agent.model_metadata import (
+    MINIMUM_CONTEXT_LENGTH,
+    get_minimum_tool_context_length,
+    get_model_context_length,
+)
 from tools.connectors.data_use import bind_session_data_use, session_data_use
 from hermes_cli.config import get_hermes_home
 from hermes_cli.auth import has_usable_secret
@@ -4098,7 +4102,9 @@ def _try_main_agent_model_fallback(
 # the well-known ones.
 def _task_minimum_context_length(task: Optional[str]) -> Optional[int]:
     """Minimum context length for an auxiliary task; None = no floor (only ``compression`` has one)."""
-    return MINIMUM_CONTEXT_LENGTH if task == "compression" else None
+    # fork: the compression floor is the profile's configured tool-context floor
+    # (Pi 2 sets agent.minimum_tool_context_length=2048), not upstream's fixed 64K.
+    return get_minimum_tool_context_length() if task == "compression" else None
 
 
 def _candidate_context_window(provider: str, model: str, base_url: str = "", api_key: str = "") -> Optional[int]:
