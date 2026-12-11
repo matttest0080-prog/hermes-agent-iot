@@ -123,7 +123,11 @@ jobs:
         env:
           HERMES_TEST_SLICE: ${{ matrix.slice }}/6
           HERMES_TEST_FORKSERVER: "1"
-          HERMES_TEST_POOLED: "1"
+          # Fork: pooled workers reuse one pytest process per batch, so module-level
+          # state leaks between files (the v1.0.0 sync surfaced it as six unrelated
+          # tests failing only inside a batch — each passes in isolation). The fork
+          # ran per-file subprocesses before the upstream refactor; keep that.
+          HERMES_TEST_POOLED: "0"
           HERMES_TEST_WORKERS: 4
           HERMES_TEST_FILE_TIMEOUT: 600
           # Ensure tests don't accidentally call real APIs
