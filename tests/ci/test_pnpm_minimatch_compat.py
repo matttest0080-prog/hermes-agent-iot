@@ -234,6 +234,12 @@ def test_loading_the_vendor_logs_no_module_typeless_warning():
     node = shutil.which("node")
     if not node:
         pytest.skip("node is not installed; the CI JS lanes cover this")
+    if not any((d / "node_modules").is_dir() for d in _VENDOR.glob("minimatch-compat-*")):
+        # The vendored copy imports brace-expansion at load time. Only a tree with
+        # the JS workspace installed (pnpm install) has that on disk; the Python
+        # lanes run this file without one, where the require fails with
+        # MODULE_NOT_FOUND — not the typeless-module warning this test is about.
+        pytest.skip("vendor node_modules absent (JS workspace not installed); the JS lanes cover this")
     for vendor_dir in sorted(_VENDOR.glob("minimatch-compat-*")):
         checks = (
             ("cjs", "const m = require('./dist/commonjs/index.js'); if (typeof m !== 'function' && typeof m.minimatch !== 'function') throw new Error('not callable');"),
