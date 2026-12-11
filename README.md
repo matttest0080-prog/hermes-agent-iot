@@ -15,7 +15,7 @@
 
 Hermes Agent IoT is an IoT/robotics-focused fork of [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent). The maintained `pi2-lite` branch focuses on constrained Raspberry Pi and edge deployments while preserving the upstream Hermes Agent runtime and ecosystem.
 
-> **版本與升級注意事項：** [`0.23.6` 已正式發布 PyPI](https://pypi.org/project/hermes-agent-iot/0.23.6/)（= upstream `v0.23.6` 同步＋fork 修補），release tag 為 [`iot-v0.23.6`](https://github.com/matttest0080-prog/hermes-agent-iot/releases/tag/iot-v0.23.6)；[正式產物與驗收紀錄](docs/release-v0.23.6.md)列出 tag CI、wheel 雜湊與**尚未執行**的 Pi 2 硬體驗收範圍。此 fork 保留獨立 `browser-harness-hermes-compat` 與 Pillow 13 修補。升級建議使用**全新 venv**，不要混裝官方／獨立 browser distributions；見 [相容性與遷移說明](docs/browser-harness-compat.md)。
+> **版本與升級注意事項：** [`1.0.0` 已正式發布 PyPI](https://pypi.org/project/hermes-agent-iot/1.0.0/)（= upstream `v1.0.0` 同步＋fork 修補），release tag 為 [`iot-v1.0.0`](https://github.com/matttest0080-prog/hermes-agent-iot/releases/tag/iot-v1.0.0)；[正式產物與驗收紀錄](docs/release-v1.0.0.md)列出 tag CI、wheel 雜湊與**尚未執行**的 Pi 2 硬體驗收範圍。此 fork 保留獨立 `browser-harness-hermes-compat` 與 Pillow 13 修補。升級建議使用**全新 venv**，不要混裝官方／獨立 browser distributions；見 [相容性與遷移說明](docs/browser-harness-compat.md)。
 
 ## 相關影片
 
@@ -35,10 +35,10 @@ Hermes Agent IoT requires Python `>=3.11,<3.15`. Install it in a virtual environ
 
 ```bash
 python3 --version
-python3 -m venv ~/.venvs/hermes-iot-0.23.6
-source ~/.venvs/hermes-iot-0.23.6/bin/activate
+python3 -m venv ~/.venvs/hermes-iot-1.0.0
+source ~/.venvs/hermes-iot-1.0.0/bin/activate
 python -m pip install --upgrade pip
-python -m pip install 'hermes-agent-iot[minimal]==0.23.6'
+python -m pip install 'hermes-agent-iot[minimal]==1.0.0'
 python -m pip check
 
 hermes-iot setup --profile minimal
@@ -210,7 +210,7 @@ On 2026-11-16, before publication, the sanitized local candidate wheel built fro
 Keep the PyPI extra and setup profile aligned. For example:
 
 ```bash
-python -m pip install 'hermes-agent-iot[iot]==0.23.6'
+python -m pip install 'hermes-agent-iot[iot]==1.0.0'
 hermes-iot setup --profile iot
 ```
 
@@ -258,18 +258,19 @@ This fork may intentionally lag upstream `main` while dependency changes, IoT pa
 
 ## 發行與驗證紀錄
 
-### 目前 PyPI 發行版：`0.23.6`（upstream `v0.23.6` 同步）
+### 目前 PyPI 發行版：`1.0.0`（upstream `v1.0.0` 同步）
 
-- Package／tag：`hermes-agent-iot 0.23.6`／[`iot-v0.23.6`](https://github.com/matttest0080-prog/hermes-agent-iot/releases/tag/iot-v0.23.6)，tag 指向 merge commit `575b243fb191a671e92cb33f899ae7a6a4e5ab02`（PR #76）。
-- [PyPI wheel 與正式 SHA-256](https://pypi.org/project/hermes-agent-iot/0.23.6/#files)：`hermes_agent_iot-0.23.6-py3-none-any.whl`，`a7f91c9897d2e55240fb4b3e06f463919221b7b77fc20282d4a3042d2e1dba3a`；[發布與驗收紀錄](docs/release-v0.23.6.md)。
-- tag CI（run 48510556716）通過 wheel sanitize、`twine check --strict` 與 clean-wheel smoke 後才經受保護的 `pypi` environment 發布；同一 commit 的 PR 矩陣（Python 6 shards、Windows 含 arm64、macOS、desktop bundle、nix、pnpm hash、repository guards）全綠。
-- **`0.23.6` 尚未做 Pi 2 實機驗收**；下面 `0.22.5.post3` 段的 Pi 2 紀錄是更早版本的硬體驗收，不能當成本版結論。
-- 內容：upstream `v0.23.6`（2,545 commits；`toolsets.py` → `tools/toolsets.py`、`tools/environments/local.py` → `terminal_backends/local.py` 的模組搬移、`qqbot` 平台移除）＋ `css-what` 6.2.2 → 8.1.0 的 OSV 修復（GHSA-2xp8-p559-r942／-4x64-245j-54h4／-9j36-46c5-8qff）＋把 fork 行為（Pi 2 local-llama、fallback context 釘選／地板／交易式 swap）接到新程式碼上。
+- Package／tag：`hermes-agent-iot 1.0.0`／[`iot-v1.0.0`](https://github.com/matttest0080-prog/hermes-agent-iot/releases/tag/iot-v1.0.0)，tag 指向 merge commit `3ace4a7ee23abb351f420a4ed440f1edb5f659ca`（PR #80，含 PR #77 的 v1.0.0 同步）。
+- [PyPI wheel 與正式 SHA-256](https://pypi.org/project/hermes-agent-iot/1.0.0/#files)：`hermes_agent_iot-1.0.0-py3-none-any.whl`（18,494,990 bytes），`872acc4eb0ffbe346b1f2fbcf426e24a9acc275b39d4c55d386e01478b4ebd24`；[發布與驗收紀錄](docs/release-v1.0.0.md)。
+- tag CI（run 48748952831）通過 wheel sanitize、`twine check --strict` 與 clean-wheel smoke 後才經受保護的 `pypi` environment 發布；同一 commit 的 PR 矩陣（Python 6 shards、Windows 含 arm64、macOS、desktop bundle、nix、pnpm hash、repository guards）全綠，除已知的 flake 與非 required 的 lint ratchet。
+- **`1.0.0` 尚未做 Pi 2 實機驗收**；下面 `0.22.5.post3` 段的 Pi 2 紀錄是更早版本的硬體驗收，不能當成本版結論。
+- 內容：upstream `v1.0.0`（Olympus，4,716 commits、83 個衝突；`toolsets.py` → `tools/toolsets.py`、`tools/environments/local.py` → `terminal_backends/local.py` 的模組搬移、`qqbot` 平台移除、plugin catalog 取上游後重新驗證）＋ 把 CI 對映到本 repo 的 hosted runner（worker 數、per-file 測試隔離、Blacksmith → hosted、E2E lane opt-in）＋ 保留 fork 的 Pi 2 local-llama 與 `agent.minimum_tool_context_length` 的 compression 地板。
+- **Pi 2 profile 不含 desktop**：upstream v1.0.0 是 desktop 版本，本 fork 的 Pi 2 安裝沒有 `apps/desktop`／web bundle／JS 工具鏈；upstream 的 `engines.node >=26` 也沒有 `linux-armv7l` 建置（v22 才有）。Python 路徑不受影響，`requires-python` 與 upstream 同為 `>=3.11,<3.15`。
 - 升級建議使用**全新 venv**，保留舊環境與服務供回復。`pip install --upgrade` 不一定移除舊 orphan `browser-harness`，混裝會造成 Pillow 要求衝突或同名模組互相覆寫。
 
 ### 歷史已發布驗證：`0.22.5.post3`
 
-以下驗收只對應 `0.22.5.post3`，不是目前版本 `0.23.6`：
+以下驗收只對應 `0.22.5.post3`，不是目前版本 `1.0.0`：
 
 - [PyPI 版本與正式檔案雜湊](https://pypi.org/project/hermes-agent-iot/0.22.5.post3/#files)／[GitHub release](https://github.com/matttest0080-prog/hermes-agent-iot/releases/tag/iot-v0.22.5.post3)。Wheel SHA-256：`46ae064a902296cb744a16ead141cf4707456b38b8a93d98f510da07b738422a`；[舊版發布與驗收範圍](docs/release-v0.22.5.post3.md)。
 - Pi 2B Rev 1.1（ARMv7、921 MiB RAM、Python 3.13.5）實測：該版正式 wheel 完成五 profiles hash dry-run、minimal 安裝與 `pip check`、10 項 smoke、12 項 SQLite deadline／逐 byte 回滾控制，整體 exit 0，installed bytes 匹配該版 PyPI wheel。**實際只安裝 minimal**；localhost fixture 不是實際模型、MQTT／HA／GPIO／CDP 或長期負載驗收，未修改既有服務。
