@@ -32,14 +32,14 @@ Upstream v1.0.0 is the desktop release, and this fork's Pi 2 profile installs **
 
 Dependencies measured on the board at 1.0.0 (Raspbian 13 trixie, `armv7l`, Python 3.13.5, piwheels mirror configured): the `[minimal]` profile resolves to 62 distributions, **61 of which have `cp313` `linux_armv7l` wheels on piwheels** (Pillow 13.0.0, httptools 0.8.0 and firecrawl-anydoc 0.2.4 included). Only **psutil 7.2.2** builds from source, which gcc 14.2 + `python3-dev` handle in about a minute. `pillow-heif` is deliberately **not** a core dependency in this fork, so no `libheif-dev` is needed.
 
-One exception the profile does not cover yet: on Python 3.13 the `[minimal]` extra does **not** install `aiohttp`, but the gateway imports it eagerly through `gateway/cron_fire.py` → `gateway/platforms/api_server_fire_startup`, so the control socket aborts with `Control socket startup failed ... No module named 'aiohttp'` and every gateway-backed command fails. Until a follow-up release widens the pin, a Pi 2 install needs one extra step: `python -m pip install aiohttp==3.14.5` (a `cp313` `linux_armv7l` wheel exists on piwheels).
+One exception `1.0.0` did not cover: on Python 3.13 the `[minimal]` extra does **not** install `aiohttp`, but that wheel's gateway imported it eagerly through `gateway/cron_fire.py` → `gateway/platforms/api_server_fire_startup`, so the control socket aborted with `Control socket startup failed ... No module named 'aiohttp'` and every gateway-backed command failed. The workaround for this version was `python -m pip install aiohttp==3.14.5` (a `cp313` `linux_armv7l` wheel exists on piwheels). **Fixed in `1.0.1`** (PR #82): the import moved to the handler, so no extra package is needed — see the [1.0.1 release record](release-v1.0.1.md).
 
 ## Raspberry Pi 2 validation record
 
 The published wheel was installed and exercised on physical hardware on 2026-12-14: Raspberry Pi 2 Model B Rev. 1.1 (`armv7l`, 32-bit, 921 MiB RAM, Raspbian 13 trixie, Python 3.13.5).
 
 - Fresh venv, `python -m pip install 'hermes-agent-iot[minimal]==1.0.0'`: succeeded in **656 s**; `pip check` reported `No broken requirements found`; the only source build was `psutil 7.2.2`.
-- The `[minimal]` extra alone could not start the gateway: `Control socket startup failed ... No module named 'aiohttp'` (see the dependency note above). After adding `aiohttp==3.14.5` by hand, the gateway started normally.
+- The `[minimal]` extra alone could not start the gateway on this version: `Control socket startup failed ... No module named 'aiohttp'` (see the dependency note above). That gap was closed in `1.0.1`.
 - `hermes doctor`: 29 s; core packages, TLS trust store and virtualenv OK. Warnings: system SQLite 3.46.1 has the WAL-reset bug (Hermes falls back to `journal_mode=DELETE`), optional platforms absent, `python-multipart` missing (dashboard only), no `.env` in the isolated test home.
 - One-shot turn over OpenRouter (`qwen/qwen3.7-flash`): returned `PI2-OK-1.0.0` in **29 s**, including local gateway startup.
 - Tool-calling turn: the shell tool ran `uname -m` and the agent answered `TOOLS-OK armv7l` in **56 s**.

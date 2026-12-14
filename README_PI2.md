@@ -52,11 +52,11 @@ with a packaged default config; the latter isolate running Hermes instances.
 
 PyPI users install exactly one public extra into a virtual environment, then
 apply its config without invoking pip. The current published PyPI release is
-[`1.0.0`](https://pypi.org/project/hermes-agent-iot/1.0.0/); see the [release record](docs/release-v1.0.0.md).
+[`1.0.1`](https://pypi.org/project/hermes-agent-iot/1.0.1/); see the [1.0.1 release record](docs/release-v1.0.1.md) and the [1.0.0 release record](docs/release-v1.0.0.md).
 
-`1.0.0` names upstream `v1.0.0`, which is the desktop release. **This profile ships no desktop**: a Pi 2 install is the Python package only — no `apps/desktop`, no web bundle, no JS toolchain. Upstream's `engines.node >=26` also has no `linux-armv7l` build (Node 22 does), so nothing here depends on it. The Python path is unchanged and `requires-python` matches upstream (`>=3.11,<3.15`).
+`1.0.1` names upstream `v1.0.0`, which is the desktop release. **This profile ships no desktop**: a Pi 2 install is the Python package only — no `apps/desktop`, no web bundle, no JS toolchain. Upstream's `engines.node >=26` also has no `linux-armv7l` build (Node 22 does), so nothing here depends on it. The Python path is unchanged and `requires-python` matches upstream (`>=3.11,<3.15`).
 
-On Python 3.13 the `[minimal]` extra does not yet pull `aiohttp`, which the gateway imports eagerly, so a Pi 2 install also needs `aiohttp==3.14.5` until the next patch release; see [Released-wheel hardware validation: `1.0.0`](#released-wheel-hardware-validation-100). Earlier source and wheel-candidate tests below record their exact versions and scope.
+`1.0.1` is a patch over `1.0.0`: the gateway no longer imports `aiohttp` while starting its control socket, so a Python 3.13 `[minimal]` install boots with no extra package. `1.0.0` did need a manual `aiohttp==3.14.5` (documented in its own record below). Earlier source and wheel-candidate tests below record their exact versions and scope.
 
 ```bash
 python3 --version  # must be >=3.11,<3.15
@@ -64,8 +64,7 @@ python3 -m venv ~/.venvs/hermes-iot
 source ~/.venvs/hermes-iot/bin/activate
 
 python -m pip install --upgrade pip
-python -m pip install 'hermes-agent-iot[minimal]==1.0.0'
-python -m pip install aiohttp==3.14.5  # Python 3.13 only, until the next patch release
+python -m pip install 'hermes-agent-iot[minimal]==1.0.1'
 hermes-iot setup --profile minimal
 hermes-iot profile show
 python -m pip check
@@ -94,6 +93,20 @@ The wheel also excludes the repository's non-English locale catalog. It does
 not silently download missing skills, MCP catalogs, locale files, Dashboard, or
 TUI assets. Use the `pi2-lite` source installer for catalog browsing/install,
 localized UI, Dashboard/TUI operation, or frontend/source development.
+
+### Patch-release hardware validation: `1.0.1`
+
+On 2026-12-14 the `1.0.0` test environment was upgraded in place to `1.0.1` and
+`aiohttp` was **uninstalled before any run**, so the boot-path fix (PR #82) had
+to stand on its own:
+
+- `import aiohttp` → `ModuleNotFoundError`, then a one-shot turn returned
+  `PI2-1.0.1-OK` in **29 s** and **21 s** on two consecutive runs (the first run
+  after the upgrade took 150 s — bytecode compilation of the new wheel).
+- A tool turn ran `uname -m` through the shell tool and answered
+  `V101-TOOLS armv7l` in **55 s**.
+- `1.0.1` therefore needs no extra install step on Python 3.13; the
+  `aiohttp==3.14.5` line in the `1.0.0` record below is historical.
 
 ### Released-wheel hardware validation: `1.0.0`
 
