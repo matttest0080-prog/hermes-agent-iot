@@ -56,7 +56,7 @@ apply its config without invoking pip. The current published PyPI release is
 
 `1.0.0` names upstream `v1.0.0`, which is the desktop release. **This profile ships no desktop**: a Pi 2 install is the Python package only — no `apps/desktop`, no web bundle, no JS toolchain. Upstream's `engines.node >=26` also has no `linux-armv7l` build (Node 22 does), so nothing here depends on it. The Python path is unchanged and `requires-python` matches upstream (`>=3.11,<3.15`).
 
-`1.0.0` has no Pi 2 hardware test yet — the records below describe earlier versions. Earlier source and wheel-candidate tests below record their exact versions and scope:
+On Python 3.13 the `[minimal]` extra does not yet pull `aiohttp`, which the gateway imports eagerly, so a Pi 2 install also needs `aiohttp==3.14.5` until the next patch release; see [Released-wheel hardware validation: `1.0.0`](#released-wheel-hardware-validation-100). Earlier source and wheel-candidate tests below record their exact versions and scope.
 
 ```bash
 python3 --version  # must be >=3.11,<3.15
@@ -65,6 +65,7 @@ source ~/.venvs/hermes-iot/bin/activate
 
 python -m pip install --upgrade pip
 python -m pip install 'hermes-agent-iot[minimal]==1.0.0'
+python -m pip install aiohttp==3.14.5  # Python 3.13 only, until the next patch release
 hermes-iot setup --profile minimal
 hermes-iot profile show
 python -m pip check
@@ -93,6 +94,45 @@ The wheel also excludes the repository's non-English locale catalog. It does
 not silently download missing skills, MCP catalogs, locale files, Dashboard, or
 TUI assets. Use the `pi2-lite` source installer for catalog browsing/install,
 localized UI, Dashboard/TUI operation, or frontend/source development.
+
+### Released-wheel hardware validation: `1.0.0`
+
+On 2026-12-14 the published `1.0.0` wheel was installed and exercised on a
+physical Raspberry Pi 2 Model B Rev. 1.1 (`armv7l`, 32-bit, 921 MiB RAM, Raspbian
+13 trixie, Python 3.13.5, piwheels mirror configured), in a fresh virtual
+environment and a fresh isolated `HERMES_HOME`:
+
+```bash
+python3 -m venv ~/hermes-v100-verify
+source ~/hermes-v100-verify/bin/activate
+python -m pip install 'hermes-agent-iot[minimal]==1.0.0'
+python -m pip install aiohttp==3.14.5   # required on Python 3.13, see below
+HERMES_HOME=~/hermes-v100-home hermes doctor
+```
+
+- Install took **656 s**. 61 of the 62 resolved distributions came from
+  `cp313` `linux_armv7l` wheels; only `psutil 7.2.2` was built on the board
+  (gcc 14.2 + `python3-dev`). `pillow-heif` is not a core dependency here, so
+  no `libheif-dev` is needed. `pip check`: `No broken requirements found`.
+- The `[minimal]` extra alone **cannot start the gateway** on Python 3.13:
+  `gateway/cron_fire.py` pulls `gateway/platforms/api_server_fire_startup`,
+  which imports `aiohttp` eagerly, so startup aborts with
+  `RuntimeError: gateway session bootstrap control listener unavailable`
+  (`Control socket startup failed ... No module named 'aiohttp'`). Adding
+  `aiohttp==3.14.5` (`cp313` `linux_armv7l` wheel on piwheels) fixes it.
+  `pyproject.toml` only pins `aiohttp` for `python_version >= '3.14'`, which is
+  the upstream gate.
+- `hermes doctor` finished in 29 s: core packages, TLS trust store and the
+  virtualenv passed. Warnings only — system SQLite 3.46.1 carries the WAL-reset
+  bug (Hermes falls back to `journal_mode=DELETE`), optional platform extras are
+  absent, `python-multipart` is missing (dashboard only), and the isolated test
+  home has no `.env`.
+- One-shot turn over a remote model (`qwen/qwen3.7-flash` via OpenRouter)
+  returned `PI2-OK-1.0.0` in **29 s**, including local gateway startup; a
+  tool-calling turn ran `uname -m` through the shell tool and answered
+  `TOOLS-OK armv7l` in **56 s**. Local-inference budget was not measured.
+- Footprint: 276 MB venv, 15 MB fresh `HERMES_HOME`. A fresh install needs
+  roughly 1.5 GB free before it starts.
 
 ### Historical released-wheel validation: `0.22.2.post1`
 
