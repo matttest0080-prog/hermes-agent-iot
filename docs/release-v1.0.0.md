@@ -30,10 +30,21 @@ The tag run verified ancestry, passed the release-focused suite, built and sanit
 
 Upstream v1.0.0 is the desktop release, and this fork's Pi 2 profile installs **no desktop surface**: no `apps/desktop`, no web bundle, no JS toolchain. Upstream's `engines.node >=26` is also not shippable to this board — Node 26 publishes no `linux-armv7l` build (Node 22 does). The Python package path is unaffected: `pip install 'hermes-agent-iot[minimal]==1.0.0'` is the Pi 2 install, and `requires-python` matches upstream.
 
-Dependencies measured for armv7l at 1.0.0: with Python 3.14, 37 core deps resolve to 4 armv7l wheels, 28 pure-Python distributions and **5 that must build on the board** — Pillow, firecrawl-anydoc, httptools, psutil (all four already build on the Pi 2 today) plus **pillow-heif**, which needs libheif and has no armv7l wheel.
+Dependencies measured on the board at 1.0.0 (Raspbian 13 trixie, `armv7l`, Python 3.13.5, piwheels mirror configured): the `[minimal]` profile resolves to 62 distributions, **61 of which have `cp313` `linux_armv7l` wheels on piwheels** (Pillow 13.0.0, httptools 0.8.0 and firecrawl-anydoc 0.2.4 included). Only **psutil 7.2.2** builds from source, which gcc 14.2 + `python3-dev` handle in about a minute. `pillow-heif` is deliberately **not** a core dependency in this fork, so no `libheif-dev` is needed.
 
-## Raspberry Pi 2 validation scope
+One exception the profile does not cover yet: on Python 3.13 the `[minimal]` extra does **not** install `aiohttp`, but the gateway imports it eagerly through `gateway/cron_fire.py` → `gateway/platforms/api_server_fire_startup`, so the control socket aborts with `Control socket startup failed ... No module named 'aiohttp'` and every gateway-backed command fails. Until a follow-up release widens the pin, a Pi 2 install needs one extra step: `python -m pip install aiohttp==3.14.5` (a `cp313` `linux_armv7l` wheel exists on piwheels).
 
-**No Raspberry Pi 2 hardware test was run for `1.0.0`.** The most recent Pi 2 hardware record covers `0.22.5.post3`; the `0.23.1` record covers that release's pre-release candidate wheel only. Neither describes this release. The published wheel passed the tag run's clean-install smoke test and the PR matrix before it. No model request or gateway run was performed against this artifact, and no Pi 2 install was attempted.
+## Raspberry Pi 2 validation record
+
+The published wheel was installed and exercised on physical hardware on 2026-12-14: Raspberry Pi 2 Model B Rev. 1.1 (`armv7l`, 32-bit, 921 MiB RAM, Raspbian 13 trixie, Python 3.13.5).
+
+- Fresh venv, `python -m pip install 'hermes-agent-iot[minimal]==1.0.0'`: succeeded in **656 s**; `pip check` reported `No broken requirements found`; the only source build was `psutil 7.2.2`.
+- The `[minimal]` extra alone could not start the gateway: `Control socket startup failed ... No module named 'aiohttp'` (see the dependency note above). After adding `aiohttp==3.14.5` by hand, the gateway started normally.
+- `hermes doctor`: 29 s; core packages, TLS trust store and virtualenv OK. Warnings: system SQLite 3.46.1 has the WAL-reset bug (Hermes falls back to `journal_mode=DELETE`), optional platforms absent, `python-multipart` missing (dashboard only), no `.env` in the isolated test home.
+- One-shot turn over OpenRouter (`qwen/qwen3.7-flash`): returned `PI2-OK-1.0.0` in **29 s**, including local gateway startup.
+- Tool-calling turn: the shell tool ran `uname -m` and the agent answered `TOOLS-OK armv7l` in **56 s**.
+- Install footprint: 276 MB venv, 15 MB fresh `HERMES_HOME`; a fresh install needs roughly 1.5 GB free (the board only had 866 MB free until ~2.3 GB of old validation trees and the pip cache were reclaimed).
+
+No local-inference budget was measured for this release; the model requests above used a remote provider, so the client/runtime path on the board is what this validates.
 
 See the [detailed Pi 2 record](../README_PI2.md) for what hardware testing has covered so far.
