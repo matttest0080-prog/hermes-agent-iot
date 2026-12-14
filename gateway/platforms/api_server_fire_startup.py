@@ -12,9 +12,15 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import suppress
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
-from aiohttp import web
+# aiohttp belongs to the api_server webhook surface. ``gateway/cron_fire.py`` imports only the startup
+# budget and verdict from here, and the gateway's control socket imports *that* at boot, so a top-level
+# aiohttp import made the whole gateway depend on a package the base install only pins for Python 3.14+
+# (upstream's marker). On 3.13 a ``[minimal]`` install then died with "Control socket startup failed ...
+# No module named 'aiohttp'". Keep the type import static and the runtime one in the handler.
+if TYPE_CHECKING:  # pragma: no cover - typing only
+    from aiohttp import web
 
 # How long a fire may spend in the handler (token verify included) before a still-starting gateway is
 # refused as retryable. Kept under the dashboard forwarder's 10s timeout: past it NAS sees a 503 while
@@ -47,6 +53,8 @@ async def refuse_until_started(runner: Any, job_id: str, *, received_at: float) 
     counts against the budget."""
     if runner is None:
         return None
+    from aiohttp import web
+
     loop = asyncio.get_running_loop()
     deadline = received_at + FIRE_STARTUP_WAIT_SECONDS
     while True:
