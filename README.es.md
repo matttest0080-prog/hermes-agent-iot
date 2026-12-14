@@ -38,7 +38,7 @@ python3 --version
 python3 -m venv ~/.venvs/hermes-iot
 source ~/.venvs/hermes-iot/bin/activate
 python -m pip install --upgrade pip
-python -m pip install 'hermes-agent-iot[minimal]==1.0.0'
+python -m pip install 'hermes-agent-iot[minimal]==1.0.1'
 python -m pip check
 
 hermes-iot setup --profile minimal
@@ -78,7 +78,7 @@ hermes
 Mantén alineados el extra de PyPI y el perfil de setup. Por ejemplo:
 
 ```bash
-python -m pip install 'hermes-agent-iot[iot]==1.0.0'
+python -m pip install 'hermes-agent-iot[iot]==1.0.1'
 hermes-iot setup --profile iot
 ```
 
@@ -126,7 +126,7 @@ Este fork puede quedarse intencionalmente atrás del `main` upstream mientras se
 
 ## Versión publicada y validación histórica en Pi 2
 
-La versión actual publicada en PyPI es [`1.0.0`](https://pypi.org/project/hermes-agent-iot/1.0.0/) (= upstream `v1.0.0` más los parches del fork), con [GitHub Release](https://github.com/matttest0080-prog/hermes-agent-iot/releases/tag/iot-v1.0.0); consulta el [registro de publicación](docs/release-v1.0.0.md). `1.0.0` **no se ha validado en hardware Pi 2**. El siguiente registro corresponde a la validación histórica de `0.22.2.post1`, no a la versión actual de PyPI:
+La versión actual publicada en PyPI es [`1.0.1`](https://pypi.org/project/hermes-agent-iot/1.0.1/) (= upstream `v1.0.0` más los parches del fork; 1.0.1 corrige el arranque del gateway en Python 3.13), con [GitHub Release](https://github.com/matttest0080-prog/hermes-agent-iot/releases/tag/iot-v1.0.1); consulta el [registro de la 1.0.1](docs/release-v1.0.1.md). `1.0.1` sí está validada en hardware Raspberry Pi 2B y ya no requiere instalar `aiohttp` aparte. El siguiente registro corresponde a la validación histórica de `0.22.2.post1`, no a la versión actual de PyPI:
 
 - PyPI: [`hermes-agent-iot 0.22.2.post1`](https://pypi.org/project/hermes-agent-iot/0.22.2.post1/)
 - Tag: `iot-v0.22.2.post1`
