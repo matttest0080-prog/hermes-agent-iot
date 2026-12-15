@@ -390,7 +390,7 @@ def _sanitize_fts5_query(query: str) -> str:
     sanitized = re.sub(r"(?i)\s+(AND|OR|NOT)\s*$", "", sanitized.strip())
     # 5. Quote dotted/hyphenated/underscored terms in ONE pass (sequential passes
     # double-quote ``my-app.config``).
-    sanitized = re.sub(r"\b(\w+(?:[._-]\w+)+)\b", r'"\1"', sanitized)
+    sanitized = re.sub(r"\b(\w++(?:[._-]\w++)++)\b", r'"\1"', sanitized)
     # 6. Restore preserved quoted phrases.
     for i, quoted in enumerate(_quoted_parts):
         sanitized = sanitized.replace(f"\x00Q{i}\x00", quoted)
