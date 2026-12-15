@@ -138,7 +138,31 @@ jobs:
           if [ -n "$SKILLS_INDEX_RUN_ID" ]; then
             tmpdir="$(mktemp -d)"
             echo "Downloading skills-index artifact from run $SKILLS_INDEX_RUN_ID"
-            if gh run download "$SKILLS_INDEX_RUN_ID" --name skills-index --dir "$tmpdir"; then
+            # The run id is a workflow_dispatch input, so the artifact is only consumed after
+            # the run itself checks out: a successful Build Skills Index run on main. A pull
+            # request run (or another workflow) can upload an artifact under the same name and
+            # must never reach the deployed site; anything else falls through to the live index.
+            run_ok=""
+            if run_meta="$(gh run view "$SKILLS_INDEX_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+                 --json workflowName,event,headBranch,conclusion 2>/dev/null)"; then
+              if python3 - "$run_meta" <<'PY'
+          import json
+          import sys
+
+          meta = json.loads(sys.argv[1])
+          ok = (
+              meta.get("workflowName") == "Build Skills Index"
+              and meta.get("event") in ("schedule", "workflow_dispatch", "push")
+              and meta.get("headBranch") == "main"
+              and meta.get("conclusion") == "success"
+          )
+          sys.exit(0 if ok else 1)
+          PY
+              then
+                run_ok=1
+              fi
+            fi
+            if [ -n "$run_ok" ] && gh run download "$SKILLS_INDEX_RUN_ID" --repo "$GITHUB_REPOSITORY" --name skills-index --dir "$tmpdir"; then
               candidate="$(find "$tmpdir" -name skills-index.json -type f | head -n 1 || true)"
               stars="$(find "$tmpdir" -name plugin-stars.json -type f | head -n 1 || true)"
               [ -n "$stars" ] && cp "$stars" website/static/api/plugin-stars.json
@@ -149,7 +173,7 @@ jobs:
                 fi
               fi
             fi
-            echo "::warning::Could not use skills-index artifact from run $SKILLS_INDEX_RUN_ID; trying live index"
+            echo "::warning::Could not use skills-index artifact from run $SKILLS_INDEX_RUN_ID (unverified run, or artifact missing); trying live index"
           fi
 
           echo "Downloading currently live skills index"
