@@ -48,11 +48,19 @@ _CURRENCY_WORDS = (
 )
 
 # Broad emoji / pictograph cleanup: most voice providers read emojis as awkward labels.
-_EMOJI_RE = re.compile(
-    "[☀-➿\U0001F1E6-\U0001F1FF\U0001F300-\U0001F5FF\U0001F600-\U0001F64F\U0001F680-\U0001F6FF"
-    "\U0001F700-\U0001F77F\U0001F780-\U0001F7FF\U0001F800-\U0001F8FF\U0001F900-\U0001F9FF"
-    "\U0001FA00-\U0001FAFF]+",
-    flags=re.UNICODE)
+# Ranges are checked in Python instead of a regex character class (astral codepoint
+# ranges trip the CodeQL regex parser).
+_EMOJI_RANGES = (
+    (0x2600, 0x27BF), (0x1F1E6, 0x1F1FF), (0x1F300, 0x1F5FF), (0x1F600, 0x1F64F),
+    (0x1F680, 0x1F6FF), (0x1F700, 0x1F77F), (0x1F780, 0x1F7FF), (0x1F800, 0x1F8FF),
+    (0x1F900, 0x1F9FF), (0x1FA00, 0x1FAFF),
+)
+
+
+def _strip_emoji(text: str) -> str:
+    return "".join(ch for ch in text if not any(lo <= ord(ch) <= hi for lo, hi in _EMOJI_RANGES))
+
+
 _VARIATION_SELECTOR_RE = re.compile("[︎️]")
 
 
@@ -126,7 +134,7 @@ def normalize_symbols_for_tts(text: str) -> str:
     text = re.sub("[•◦▪▫]", " ", text.replace("&", " and "))  # bullet glyphs
     for symbol, word in (("→", " to "), ("⇒", " to "), ("≈", " about "), ("~", " about ")):
         text = text.replace(symbol, word)
-    return _EMOJI_RE.sub("", _VARIATION_SELECTOR_RE.sub("", text))
+    return _strip_emoji(_VARIATION_SELECTOR_RE.sub("", text))
 
 
 # --- Identifier-dense tokens (#119207) ---------------------------------------
