@@ -297,7 +297,7 @@ function checkEmDashCopy(text, ext, findings) {
   if (!PROSE_EXT.has(ext)) return;
   // Keep only what a visitor actually reads: no script/style, no comments, no <title>/<meta>.
   const prose = text
-    .replace(/<script[\s\S]*?<\/script\s*>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script[^>]*>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<title[\s\S]*?<\/title>/gi, ' ')
     .replace(/<meta[^>]*>/gi, ' ')
