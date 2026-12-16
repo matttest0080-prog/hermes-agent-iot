@@ -280,7 +280,7 @@ _CLI_LOGIN_GATE = re.compile(r"(?:docker|podman|nerdctl)\s+login\b", re.IGNORECA
 # it re.sub retries the greedy prefix at every byte of a long opaque payload.
 # See #77484.
 _ENV_ASSIGN_LOWER_RE = re.compile(
-    r"(?<![a-z0-9_])([a-z0-9_]+(?:_|^)(?:key|pass|pw|token|secret|password|passwd|credential|auth)(?=[^a-z0-9_]|$))\s*=\s*(['\"]?)(\S+)\2",
+    r"(?<![a-z0-9_])([a-z0-9][a-z0-9_]*_(?:key|pass|pw|token|secret|password|passwd|credential|auth)(?=[^a-z0-9_]|$))\s*=\s*(['\"]?)(\S+)\2",
     re.IGNORECASE,
 )
 
@@ -628,7 +628,11 @@ def _redact_telegram_token(match: re.Match) -> str:
             return match.group(0)
     return f"{boundary}{match.group('bot') or ''}{match.group('id')}:***"
 
-_PRIVATE_KEY_RE = re.compile(r"-----BEGIN[A-Z ]*PRIVATE KEY-----[\s\S]*?-----END[A-Z ]*PRIVATE KEY-----")
+_PRIVATE_KEY_RE = re.compile(
+    r"-----BEGIN(?:[ ]++(?!PRIVATE KEY-----)[A-Z]++)*+[ ]++PRIVATE KEY-----"
+    r"(?:(?!-----END(?:[ ]++(?!PRIVATE KEY-----)[A-Z]++)*+[ ]++PRIVATE KEY-----)[\s\S])*+"
+    r"-----END(?:[ ]++(?!PRIVATE KEY-----)[A-Z]++)*+[ ]++PRIVATE KEY-----"
+)
 # A base64-encoded PEM private key: kubeconfig's ``client-key-data`` and the ``*_b64``
 # fields around it (``kubectl config view --raw``, cloud-init, CI secrets). The name is
 # not reliable — kubeconfig writes ``client-key-data`` in YAML and JSON alike, and the
@@ -640,7 +644,7 @@ _B64_PEM_RE = re.compile(r"LS0tLS1CRUdJTi[A-Za-z0-9+/=]{60,}")
 # base64 under a \`Private-Lines:\` header (the usual SSH key format on Windows), and age
 # writes a bech32 AGE-SECRET-KEY-1… string.
 _PGP_PRIVATE_KEY_RE = re.compile(
-    r"-----BEGIN PGP PRIVATE KEY BLOCK-----[\s\S]*?-----END PGP PRIVATE KEY BLOCK-----"
+    r"-----BEGIN PGP PRIVATE KEY BLOCK-----(?:(?!-----END PGP PRIVATE KEY BLOCK-----)[\s\S])*+-----END PGP PRIVATE KEY BLOCK-----"
 )
 # Line ends may be CRLF (Windows writes .ppk that way) or a JSON-escaped ``\\n``.
 _PPK_EOL = r"(?:\r?\n|\\r\\n|\\n)"

@@ -299,7 +299,7 @@ _UNSAFE_DATA_ARG_MARKERS = ("`", "$(", "<(", ">(", "\\!")
 _DOT_COMMAND_ARGUMENT = re.compile(r"^\.[A-Za-z]")
 # A data sink piped into a shell/interpreter can feed matched lines to execution; never mask it.
 _PIPE_TO_INTERPRETER = re.compile(
-    r"\|\s*&?\s*(?:sudo\s+)?(?:sh|bash|dash|ksh|zsh|xargs|eval|source)\b"
+    r"\|\s*+&?\s*+(?:sudo\s++)?(?:sh|bash|dash|ksh|zsh|xargs|eval|source)\b"
 )
 
 # Bytes sniffed before reading a referenced file in full (see _BINARY_MAGICS).

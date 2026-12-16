@@ -24,11 +24,11 @@ _BARE_MASKS = frozenset({"[redacted]", "<redacted>", "(redacted)", "redacted"})
 # ``****redacted****`` and kin: the whole value is the word fenced by filler, so a real password
 # that merely contains the word (``MyRedactedPassword123!``) is not a mask.
 _FENCED_REDACTED_RE = re.compile(r"(?i)([*#=_-])\1+\s*redacted\s*\1+")
-_ENV_REF_RE = re.compile(r"\$\{[^}]+\}")
+_ENV_REF_RE = re.compile(r"\$\{[^}]++\}")
 # The redactor keeps context around the masked part: ``Bearer ***`` (auth header), ``123456789:***``
 # (Telegram bot id in file_read mode), ``xoxb-***`` (vendor prefix). Strip it before matching.
 _AUTH_SCHEME_RE = re.compile(r"(?i)(?:bearer|basic|token|digest)\s+")
-_KEPT_PREFIX_RE = re.compile(r"\d+:|[A-Za-z][A-Za-z0-9]{0,7}[-_]")
+_KEPT_PREFIX_RE = re.compile(r"\d++:|[A-Za-z][A-Za-z0-9]{0,7}[-_]")
 
 
 def _is_marker_word(candidate: str) -> bool:
