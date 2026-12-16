@@ -6,12 +6,7 @@ from urllib.parse import urlparse
 def _parse_base_url(base_url: str):
     """``urlparse`` that tolerates a bare ``host[:port][/path]`` (no scheme)."""
     raw = (base_url or "").strip()
-    if not raw:
-        return None
-    try:
-        return urlparse(raw if "://" in raw else f"//{raw}")
-    except ValueError:  # e.g. a malformed IPv6 literal
-        return None
+    return urlparse(raw if "://" in raw else f"//{raw}") if raw else None
 
 
 def _hostname_of(parsed) -> str:
