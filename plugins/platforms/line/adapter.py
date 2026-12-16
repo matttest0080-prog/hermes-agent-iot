@@ -261,7 +261,7 @@ class _LineClient:
 
     async def fetch_content(self, message_id: str) -> bytes:
         async with self._session(30.0) as session:
-            url = LINE_CONTENT_URL_FMT.format(message_id=message_id)
+            url = LINE_CONTENT_URL_FMT.format(message_id=_urlquote(str(message_id), safe=""))
             async with session.get(url, headers={"Authorization": f"Bearer {self._token}"}) as resp:
                 if resp.status >= 400:
                     raise RuntimeError(f"LINE content {resp.status}")

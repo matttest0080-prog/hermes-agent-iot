@@ -784,7 +784,9 @@ def _prompt_api_key(pconfig, existing_key: str, provider_id: str = "", existing_
 
 def _infer_stepfun_region(base_url: str) -> str:
     """Infer the current StepFun region from the configured endpoint."""
-    return "china" if "api.stepfun.com" in (base_url or "").strip().lower() else "international"
+    from utils import base_url_hostname
+
+    return "china" if base_url_hostname(base_url or "") == "api.stepfun.com" else "international"
 
 
 def _stepfun_base_url_for_region(region: str) -> str:

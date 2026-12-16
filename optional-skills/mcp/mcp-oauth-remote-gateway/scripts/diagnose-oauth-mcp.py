@@ -159,8 +159,10 @@ def main():
             if j.get("refresh_token"):
                 new["refresh_token"] = j["refresh_token"]
             tmp = tpath + ".tmp"
-            open(tmp, "w").write(json.dumps(new, indent=2))
-            os.chmod(tmp, 0o600)
+            # This file IS the OAuth token store: create it 0600, never world-readable first.
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                handle.write(json.dumps(new, indent=2))
             os.replace(tmp, tpath)
             print(f"     wrote {tpath} (0600). NOW RESTART the gateway to clear the breaker.")
         print("BRANCH=REFRESH_FIXED  -> refreshed token works. Persist (--write) + restart gateway.")

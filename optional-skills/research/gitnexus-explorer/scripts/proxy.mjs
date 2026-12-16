@@ -51,13 +51,29 @@ function proxyToApi(req, res) {
   req.pipe(proxy, { end: true });
 }
 
+const DIST_ROOT = path.resolve(DIST_DIR);
+const INDEX_FILE = path.join(DIST_ROOT, 'index.html');
+
+function resolveInsideDist(urlPath) {
+  let decoded;
+  try { decoded = decodeURIComponent(urlPath); } catch { return null; }
+  const candidate = path.resolve(DIST_ROOT, '.' + (decoded.startsWith('/') ? decoded : '/' + decoded));
+  if (candidate !== DIST_ROOT && !candidate.startsWith(DIST_ROOT + path.sep)) return null;
+  return candidate;
+}
+
 function serveStatic(req, res) {
   const urlPath = req.url.split('?')[0];
-  let filePath = path.join(DIST_DIR, urlPath === '/' ? 'index.html' : urlPath);
+  let filePath = resolveInsideDist(urlPath);
+  if (filePath === null) {
+    res.writeHead(403, { 'Content-Type': 'text/plain' });
+    res.end('Forbidden');
+    return;
+  }
 
   // SPA fallback: if file doesn't exist and isn't a static asset, serve index.html
   if (!fs.existsSync(filePath) && !path.extname(filePath)) {
-    filePath = path.join(DIST_DIR, 'index.html');
+    filePath = INDEX_FILE;
   }
 
   const ext = path.extname(filePath);

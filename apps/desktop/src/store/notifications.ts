@@ -113,6 +113,27 @@ function objectDetailMessage(text: string): string | undefined {
 }
 
 /** True when an error string is a disk-full / ENOSPC / SQLITE_FULL failure. */
+
+// Electron wraps an IPC rejection as "Error invoking remote method '<channel>': Error: <message>".
+// Parsed by hand: the regex form was quadratic on long repeated prefixes.
+const IPC_ERROR_PREFIX = "Error invoking remote method '"
+const IPC_ERROR_MIDDLE = "': Error: "
+
+function unwrapIpcError(raw: string, multiline: boolean): string | undefined {
+  let start = raw.indexOf(IPC_ERROR_PREFIX)
+  while (start >= 0) {
+    const quote = raw.indexOf("'", start + IPC_ERROR_PREFIX.length)
+    if (quote > start + IPC_ERROR_PREFIX.length && raw.startsWith(IPC_ERROR_MIDDLE, quote)) {
+      const rest = raw.slice(quote + IPC_ERROR_MIDDLE.length)
+      if (rest.length > 0 && (multiline || !/[\n\r\u2028\u2029]/.test(rest))) {
+        return rest
+      }
+    }
+    start = raw.indexOf(IPC_ERROR_PREFIX, start + 1)
+  }
+  return undefined
+}
+
 export function isDiskFullErrorMessage(message: string): boolean {
   return (
     /no space left on device/i.test(message) ||
@@ -338,13 +359,13 @@ export function readableError(
   if (sshGatewayAttachErrorKind(error)) {
     const message =
       decodeSshGatewayAttachIpcMessage(raw)?.message ??
-      raw.match(/Error invoking remote method '[^']{1,512}': Error: (.+)$/s)?.[1] ??
+      unwrapIpcError(raw, true) ??
       raw
 
     return { message, category: 'other' }
   }
 
-  const unwrapped = raw.match(/Error invoking remote method '[^']{1,512}': Error: (.+)$/)?.[1] ?? raw
+  const unwrapped = unwrapIpcError(raw, false) ?? raw
   const cleaned = cleanErrorText(unwrapped)
   const rawDetail = cleaned.match(/"detail"\s*:\s*"([^"]+)"/)?.[1] ?? cleaned
   const classified = summarizeErrorMessage(rawDetail, fallback)

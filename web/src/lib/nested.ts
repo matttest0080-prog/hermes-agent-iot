@@ -8,9 +8,12 @@ export function getNestedValue(obj: Record<string, unknown>, path: string): unkn
   return cur;
 }
 
+const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 export function setNestedValue(obj: Record<string, unknown>, path: string, value: unknown): Record<string, unknown> {
   const clone = structuredClone(obj);
   const parts = path.split(".");
+  if (parts.some((part) => FORBIDDEN_KEYS.has(part))) return clone;
   let cur: Record<string, unknown> = clone;
   for (let i = 0; i < parts.length - 1; i++) {
     if (cur[parts[i]] == null || typeof cur[parts[i]] !== "object") {

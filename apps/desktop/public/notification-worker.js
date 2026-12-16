@@ -285,6 +285,10 @@ async function recordedNotifierTab(notifierId) {
 self.addEventListener('install', () => self.skipWaiting())
 
 self.addEventListener('message', event => {
+  // Same-origin clients only; older/embedded contexts may omit origin, so reject only a mismatch.
+  if (event.origin && event.origin !== self.location.origin) {
+    return
+  }
   if (event.data?.type !== CLIENT_ID_QUERY) {
     return
   }

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from typing import Any, Optional
+from urllib.parse import urlsplit
 
 DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 # A Vertex AI express-mode base, when the user configures one explicitly: aiplatform serves the
@@ -19,6 +20,20 @@ DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 VERTEX_EXPRESS_BASE_URL = "https://aiplatform.googleapis.com/v1beta1/publishers/google"
 
 _API_VERSION_SEGMENT = re.compile(r"^v\d+(?:alpha|beta)?\d*$", re.IGNORECASE)
+_VERTEX_HOST_RE = re.compile(r"^(?:[a-z0-9-]+-)?aiplatform\.googleapis\.com$", re.IGNORECASE)
+_GEMINI_HOST = "generativelanguage.googleapis.com"
+
+
+def _hostname(base_url: Any) -> str:
+    """Lowercased hostname of *base_url* (tolerates a bare host without scheme)."""
+    text = str(base_url or "").strip()
+    if not text:
+        return ""
+    try:
+        parsed = urlsplit(text if "://" in text else f"//{text}")
+    except ValueError:
+        return ""
+    return (parsed.hostname or "").rstrip(".").lower()
 
 
 def is_vertex_express_base_url(base_url: str) -> bool:
@@ -27,7 +42,7 @@ def is_vertex_express_base_url(base_url: str) -> bool:
     The OAuth Vertex provider's ``…/endpoints/openapi`` base is OpenAI-compatible and must stay off
     the native adapter."""
     normalized = str(base_url or "").strip().lower()
-    return "aiplatform.googleapis.com" in normalized and "/endpoints/" not in normalized
+    return bool(_VERTEX_HOST_RE.match(_hostname(normalized))) and "/endpoints/" not in normalized
 
 
 def normalize_gemini_base_url(base_url: Optional[str]) -> str:
@@ -64,13 +79,13 @@ def is_native_gemini_base_url(base_url: str) -> bool:
     normalized = str(base_url or "").strip().rstrip("/").lower()
     if normalized.endswith("/openai"):
         return False
-    return "generativelanguage.googleapis.com" in normalized or is_vertex_express_base_url(normalized)
+    return _hostname(normalized) == _GEMINI_HOST or is_vertex_express_base_url(normalized)
 
 
 def is_gemini_openai_compat_base_url(base_url: Any) -> bool:
     """True for Google AI Studio's OpenAI-compatible ``…/openai`` subpath."""
     normalized = str(base_url or "").strip().rstrip("/").lower()
-    return bool(normalized) and "generativelanguage.googleapis.com" in normalized and normalized.endswith("/openai")
+    return bool(normalized) and _hostname(normalized) == _GEMINI_HOST and normalized.endswith("/openai")
 
 
 def gemini_accepts_parameters_json_schema(base_url: str) -> bool:

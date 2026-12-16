@@ -769,7 +769,7 @@ class AIAgent(
             return False
         base = self._base_url_lower
         # Ollama Cloud (hosted service or :cloud proxy) forwards finish_reason faithfully — do not rewrite.
-        if "ollama.com" in base or ":cloud" in model_lower:
+        if base_url_host_matches(base, "ollama.com") or ":cloud" in model_lower:
             return False
         if "ollama" in base or ":11434" in base:
             return True
