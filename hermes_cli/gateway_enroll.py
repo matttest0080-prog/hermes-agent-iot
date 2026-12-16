@@ -194,9 +194,15 @@ def cmd_gateway_enroll(args) -> None:
     print(f'✓ Enrolled gateway "{resolved_gateway_id}"' + (f" for tenant {tenant}" if tenant else ""))
     print()
     print(f"  Wrote to {get_env_path()}:")
-    for key, value in to_write.items():
-        shown = "<hidden>" if key in ("GATEWAY_RELAY_SECRET", "GATEWAY_RELAY_DELIVERY_KEY") else value
-        print(f"    {key}={shown}")
+    if to_write["GATEWAY_RELAY_ID"]:
+        print(f"    GATEWAY_RELAY_ID={to_write['GATEWAY_RELAY_ID']}")
+    if to_write["GATEWAY_RELAY_SECRET"]:
+        print("    GATEWAY_RELAY_SECRET=<hidden>")
+    if to_write["GATEWAY_RELAY_DELIVERY_KEY"]:
+        print("    GATEWAY_RELAY_DELIVERY_KEY=<hidden>")
+    for env_key in ("GATEWAY_RELAY_URL", "GATEWAY_RELAY_WAKE_URL"):
+        if explicit_urls.get(env_key):
+            print(f"    {env_key}={explicit_urls[env_key]}")
     print()
     # GATEWAY_RELAY_URL / GATEWAY_RELAY_WAKE_URL are process-global deployment stamps
     # (agent/secret_scope.py): a multiplexed gateway reads them from the PROCESS environment only,
