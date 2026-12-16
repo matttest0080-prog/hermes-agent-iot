@@ -194,8 +194,9 @@ function quotePathForShell(path: string, shellName: string): null | string {
   const quoted = `'${path.replace(/'/g, "'\\''")}'`
 
   if (name === 'csh' || name === 'tcsh') {
-    // csh and tcsh expand !-history even inside single quotes; \! is the escape there.
-    return quoted.replace(/!/g, '\\!')
+    // csh and tcsh expand !-history even inside single quotes; \! is the escape there,
+    // and an existing backslash must be escaped first so it cannot swallow the quote.
+    return quoted.replace(/\\/g, '\\\\').replace(/!/g, '\\!')
   }
 
   if (POSIX_SHELLS.has(name)) {

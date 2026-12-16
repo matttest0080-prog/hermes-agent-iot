@@ -526,7 +526,7 @@ def _infer_provider_from_url(base_url: str) -> Optional[str]:
     for domain, provider in _URL_TO_PROVIDER.items():
         if base_url_host_matches(host, domain):
             return provider
-    return "vertex" if host.endswith("-aiplatform.googleapis.com") else None
+    return "vertex" if re.fullmatch(r"(?:[a-z0-9-]+-)?aiplatform\.googleapis\.com", host) else None
 
 
 def _strip_openrouter_routing_variant(

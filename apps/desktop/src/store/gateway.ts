@@ -628,7 +628,7 @@ async function openSecondary(entry: Secondary, wake = false): Promise<void> {
       // reconnectSecondary classifies failures by message ("No connection
       // with id", "no longer exists") to fail-stop permanent conditions, and
       // wrapping here would break that. Callers decide surfacing (#81094).
-      console.error(`[gateway] dial failed for scope="${entry.scope}" profile="${entry.profile}":`, error)
+      console.error('[gateway] dial failed for scope="%s" profile="%s":', entry.scope, entry.profile, error)
       throw error
     }
 
@@ -804,7 +804,7 @@ async function reconnectSecondary(entry: Secondary, wake = false): Promise<void>
     // `hermes gateway ensure` against the same install forever. Park at once, keeping the entry:
     // an explicit open, focus/wake nudge or Reconnect re-arms it after the user's repair.
     if (isPermanentLocalGatewayEnsureError(error)) {
-      console.warn(`[gateway] parking scope="${entry.scope}": local gateway ensure refused permanently`, error)
+      console.warn('[gateway] parking scope="%s": local gateway ensure refused permanently', entry.scope, error)
       entry.wantOpen = false
       entry.stalledDials = 0
     } else if (isStalledDialError(error)) {

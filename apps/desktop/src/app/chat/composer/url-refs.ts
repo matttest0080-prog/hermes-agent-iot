@@ -296,7 +296,7 @@ export function selectionLinkLabel(editor: HTMLElement): string | null {
  *  URL they pasted. Square brackets in the label are escaped so the link
  *  survives markdown parsing downstream. */
 export function markdownLinkFor(label: string, url: string): string {
-  return `[${label.replace(/([[\]])/g, '\\$1')}](${url})`
+  return `[${label.replace(/\\/g, '\\\\').replace(/([[\]])/g, '\\$1')}](${url})`
 }
 
 /** A plain space finishing a typed link commits it as a chip (followed by

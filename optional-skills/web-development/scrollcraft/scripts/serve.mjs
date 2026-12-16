@@ -28,11 +28,12 @@ const TYPES = {
 };
 
 http.createServer((req, res) => {
-  const url = decodeURIComponent(req.url.split("?")[0]);
-  let file = path.join(ROOT, url === "/" ? "/index.html" : url);
+  let url;
+  try { url = decodeURIComponent(req.url.split("?")[0]); } catch { res.writeHead(400).end("bad request"); return; }
+  let file = path.resolve(ROOT, "." + (url === "/" ? "/index.html" : url));
 
   // Refuse to serve outside the root even if the path walks up.
-  if (!file.startsWith(ROOT)) { res.writeHead(403).end("forbidden"); return; }
+  if (file !== ROOT && !file.startsWith(ROOT + path.sep)) { res.writeHead(403).end("forbidden"); return; }
   if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
   if (!fs.existsSync(file)) { res.writeHead(404).end("not found"); return; }
 

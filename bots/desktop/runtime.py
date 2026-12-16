@@ -888,7 +888,10 @@ def _start_in_sandbox(wait_seconds: float) -> DesktopStatus:
         browser = (exe, dock_exec_line(exe, sandbox_host.browser_profile_dir(env), sandbox_bypass=True)) if exe else (None, None)
         published = sandbox_host.start(env, _profile_name(), geometry=geometry(), wait_seconds=max(wait_seconds, 20.0),
                                        browser_exec=browser[0], browser_exec_line=browser[1])
-    (sd / "env").write_text("".join(f"{k}={v}\n" for k, v in published.items()), encoding="utf-8")
+    # Published env may carry the endpoint API key; the state dir is 0700 and the file is 0600.
+    env_fd = os.open(sd / "env", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(env_fd, "w", encoding="utf-8") as env_out:
+        env_out.write("".join(f"{k}={v}\n" for k, v in published.items()))
     touch_activity()
     return status()
 
