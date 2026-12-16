@@ -338,13 +338,13 @@ export function readableError(
   if (sshGatewayAttachErrorKind(error)) {
     const message =
       decodeSshGatewayAttachIpcMessage(raw)?.message ??
-      raw.match(/Error invoking remote method '[^']+': Error: (.+)$/s)?.[1] ??
+      raw.match(/Error invoking remote method '[^']{1,512}': Error: (.+)$/s)?.[1] ??
       raw
 
     return { message, category: 'other' }
   }
 
-  const unwrapped = raw.match(/Error invoking remote method '[^']+': Error: (.+)$/)?.[1] ?? raw
+  const unwrapped = raw.match(/Error invoking remote method '[^']{1,512}': Error: (.+)$/)?.[1] ?? raw
   const cleaned = cleanErrorText(unwrapped)
   const rawDetail = cleaned.match(/"detail"\s*:\s*"([^"]+)"/)?.[1] ?? cleaned
   const classified = summarizeErrorMessage(rawDetail, fallback)

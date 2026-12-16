@@ -1364,7 +1364,7 @@ def _strip_dotted_keys(cfg: dict, dotted_keys: set) -> tuple[dict, set]:
     return cfg, stripped
 
 
-_ENV_REF_RE = re.compile(r"\${([^}]+)}")
+_ENV_REF_RE = re.compile(r"\${([^}]++)}")
 
 
 def _env_expand_match(m: re.Match) -> str:
