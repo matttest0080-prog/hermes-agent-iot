@@ -145,7 +145,9 @@ def _model_flow_custom(config, *, preset=None):
     if current_url:
         print(f"  Current URL: {current_url}")
     if current_key:
-        print(f"  Current key: {current_key[:8]}...")
+        from agent.redact import mask_secret
+
+        print(f"  Current key: {mask_secret(current_key)}")
     print()
 
     try:

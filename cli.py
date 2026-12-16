@@ -1071,7 +1071,9 @@ class HermesCLI(CLIBacktrackMixin, CLIInitMixin, CLITuiRuntimeMixin, CLIProcessN
         if label := credential_label(display_key):
             api_key_display = label
         elif isinstance(display_key, str) and len(display_key) > 12:
-            api_key_display = f"{display_key[:8]}...{display_key[-4:]}"
+            from agent.redact import mask_secret
+
+            api_key_display = mask_secret(display_key, head=8, tail=4)
         else:
             api_key_display = _t("cli.config.api_key_not_set")
 
