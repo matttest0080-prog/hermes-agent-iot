@@ -939,9 +939,8 @@ class ShellFileOperations(FileOperations):
         encoded = base64.b64encode(snippet.encode("utf-8")).decode("ascii")
         if py is None:
             py = self._python_interpreter_cmd()
-        return self._exec(
-            f"{py} -c \"import base64; exec(base64.b64decode('{encoded}').decode())\""
-        )
+        decode = f"import base64; payload = base64.b64decode('{encoded}')"
+        return self._exec(f"{py} -c \"{decode}; exec(payload.decode())\"")
 
     def _try_read_utf16(self, path: str, offset: int, limit: int,
                         file_size: int) -> Optional[ReadResult]:

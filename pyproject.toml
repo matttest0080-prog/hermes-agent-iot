@@ -288,7 +288,7 @@ kittentts = [
 piper = [
   "piper-tts==1.8.0; sys_platform != 'android' and platform_machine != 'armv7l' and (platform_machine != 'ARM64' or sys_platform != 'win32') and (platform_machine != 'x86_64' or sys_platform != 'darwin')",
 ]
-modal = ["modal==1.6.2", "cbor2==5.9.0; platform_machine == 'armv7l'"]
+modal = ["modal==1.6.2"]  # fork: match upstream v1.0.6; the armv7l cbor2 pin conflicted with [vercel] and is not used by any Pi2 profile
 daytona = ["daytona==0.225.0"]
 vercel = ["vercel==0.7.2"]
 messaging = [
@@ -719,12 +719,6 @@ default-groups = []
 # covers 3.14 only. Without this the lock must resolve every supported version,
 # where extras that only ever coexist on 3.14 (kittentts vs neutts) conflict.
 environments = ["python_version >= '3.14'"]
-conflicts = [
-  # Vercel requires cbor2>=6 while the ARMv7 Modal compatibility path
-  # intentionally pins cbor2 5.9.0. They are separate lazy capabilities and
-  # must not be resolved into one environment as simultaneous extras.
-  [{ extra = "modal" }, { extra = "vercel" }],
-]
 override-dependencies = [
   # Fork: transitive security pins, reverted by any `uv lock` that does not carry them
   # (observed 2026-12-09 during the v1.0.0 sync). GHSA-3qgw-g8j9-rcg4 (semver ReDoS),
