@@ -42,7 +42,7 @@ def test_distribution_version_scripts_and_aggregate_extras():
     dev_group = metadata()["dependency-groups"]["dev"]
     assert "pytest==9.1.1" in dev_group
     assert {"build==1.3.0", "twine==6.2.0"} <= set(dev_group)
-    assert extras["vercel"] == ["vercel==0.12.0"]
+    assert extras["vercel"] == ["vercel==0.7.2"]
     # Upstream retired tools.lazy_deps for production code (pm.ensure_import is the only
     # lazy-install surface), so the vercel pin is asserted where it now lives: the extra itself.
     assert metadata()["tool"]["uv"]["exclude-newer-package"]["vercel"] is False
