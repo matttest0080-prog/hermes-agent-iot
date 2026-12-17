@@ -250,7 +250,7 @@ jobs:
   build:
     needs: [auth, plan]
     if: github.run_attempt == 1 && needs.plan.outputs.variants != '[]'
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions: {}
     strategy:

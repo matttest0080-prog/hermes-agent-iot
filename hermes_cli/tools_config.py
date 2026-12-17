@@ -300,7 +300,7 @@ TOOL_CATEGORIES: dict[str, dict[str, Any]] = {
         "name": "MQTT IoT", "icon": "📡",
         "providers": [
             _row("MQTT Broker", tag="Lightweight IoT sensor/device topics via paho-mqtt",
-                 env_vars=[
+                 mqtt_provider="mqtt", env_vars=[
                      _key("MQTT_HOST", "MQTT broker host/IP", default="localhost"),
                      _key("MQTT_PORT", "MQTT broker port", default="1883"),
                      _key("MQTT_USERNAME", "MQTT username (optional)"),
