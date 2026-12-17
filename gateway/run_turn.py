@@ -1669,7 +1669,7 @@ class GatewayTurnMixin(GatewayBackgroundMixin, GatewayTurnPrepareMixin, GatewayT
             # and rebuild the cached agent, losing the prompt prefix (#46237).
             await self._refresh_agent_cache_message_count(session_key, session_id)
             # The follow-up is its own sender's turn: approvals it raises name that sender, not the opener.
-            with self._follow_up_turn_scope(session_key, source, _turn_event, pending, private=_private):
+            with self._follow_up_turn_scope(session_key, source, _turn_event, pending, private=_private):  # ty: ignore[missing-attribute]  # GatewayRunner mixin
                 # A late /steer shares the admission. The first reply can keep streaming after
                 # the steer is accepted, so close it only when the next turn actually starts.
                 if seal := getattr(turn_ctx, "seal_streamed_reply", None):

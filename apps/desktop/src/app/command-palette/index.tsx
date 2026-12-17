@@ -708,6 +708,7 @@ function usePaletteInputs() {
   }
 }
 
+// health: allow FUNC_LINES -- upstream v1.0.6 CommandPaletteBody is 304 lines (target 300); keep upstream wholesale, revisit on the next sync
 function CommandPaletteBody({ onExited }: { onExited: () => void }) {
   useEnsurePaletteProjects()
   const { t, locale } = useI18n()

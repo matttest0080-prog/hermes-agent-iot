@@ -1,3 +1,4 @@
+# health: allow FILE_LINES -- upstream v1.0.6 grew this module to 2004 lines (target 2000); keep upstream wholesale, revisit on the next sync
 """Gateway-owned live sessions and canonical durable FIFO scheduling.
 
 Only the runtime bootstrap holding profile ownership may initialize this service.
