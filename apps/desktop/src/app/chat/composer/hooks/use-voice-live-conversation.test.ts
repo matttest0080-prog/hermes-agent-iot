@@ -575,7 +575,7 @@ describe('Grok Voice delegation → Hermes turn', () => {
     const next = await openGrok()
 
     act(() => {
-      next.void handlers.onDelegation('call_2', context, { action: 'ask', request: 'What time is it in Tokyo?' })
+      void next.handlers.onDelegation('call_2', context, { action: 'ask', request: 'What time is it in Tokyo?' })
     })
 
     expect(next.onSubmit).toHaveBeenCalledWith('What time is it in Tokyo?', `User: ${said}`)
