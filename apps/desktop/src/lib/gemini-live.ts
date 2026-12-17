@@ -999,7 +999,7 @@ export class GeminiLiveSession implements VoiceLiveTransport {
             functionResponses: [{ id: callId, name: call.name, response: { status: 'working', scheduling: 'SILENT' } }]
           }
         })
-        this.handlers.onDelegation(callId, this.contextWindow(), {
+        void this.handlers.onDelegation(callId, this.contextWindow(), {
           action: 'ask',
           ...(request ? { request } : {})
         })
@@ -1019,7 +1019,7 @@ export class GeminiLiveSession implements VoiceLiveTransport {
             functionResponses: [{ id: callId, name: call.name, response: { status: 'steered', scheduling: 'SILENT' } }]
           }
         })
-        this.handlers.onDelegation(delegationId, this.contextWindow(), {
+        void this.handlers.onDelegation(delegationId, this.contextWindow(), {
           action: 'steer',
           ...(message ? { request: message } : {})
         })
@@ -1034,7 +1034,7 @@ export class GeminiLiveSession implements VoiceLiveTransport {
             functionResponses: [{ id: callId, name: call.name, response: { status: 'cancelled', scheduling: 'SILENT' } }]
           }
         })
-        this.handlers.onDelegation(delegationId, this.contextWindow(), { action: 'cancel' })
+        void this.handlers.onDelegation(delegationId, this.contextWindow(), { action: 'cancel' })
         continue
       }
 

@@ -389,7 +389,7 @@ describe.each([
     const stop = [{ endMs: 1, speaker: 'user' as const, startMs: 0, text: 'Stop.' }]
 
     act(() => {
-      handlers.onDelegation('d1', stop, mode === 'gpt-live' ? undefined : { action: 'ask', request: 'Stop.' })
+      void handlers.onDelegation('d1', stop, mode === 'gpt-live' ? undefined : { action: 'ask', request: 'Stop.' })
     })
     transport.context = [...stop, { endMs: 2, speaker: 'user', startMs: 1, text: ' Actually, what time is it in Tokyo?' }]
     await act(async () => {
@@ -407,7 +407,7 @@ describe.each([
 
     transport.context = stop
     act(() => {
-      handlers.onDelegation('d1', stop, mode === 'gpt-live' ? undefined : { action: 'ask', request: 'Stop.' })
+      void handlers.onDelegation('d1', stop, mode === 'gpt-live' ? undefined : { action: 'ask', request: 'Stop.' })
     })
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2_000)
@@ -449,14 +449,14 @@ describe('Gemini Live mode in useVoiceLiveConversation', () => {
     const context = [{ endMs: 1_000, speaker: 'user' as const, startMs: 0, text: 'Run the test suite' }]
 
     act(() => {
-      handlers.onDelegation('del-1', context, { action: 'ask', request: 'Run pytest on speech/voice' })
+      void handlers.onDelegation('del-1', context, { action: 'ask', request: 'Run pytest on speech/voice' })
     })
 
     expect(onSubmit).toHaveBeenCalledWith('Run pytest on speech/voice', 'User: Run the test suite')
     expect(hook.result.current.status).toBe('thinking')
 
     act(() => {
-      handlers.onDelegation('del-1', context, { action: 'cancel' })
+      void handlers.onDelegation('del-1', context, { action: 'cancel' })
     })
 
     expect(onInterrupt).toHaveBeenCalledTimes(1)
@@ -496,7 +496,7 @@ describe('Gemini Live mode in useVoiceLiveConversation', () => {
       transport.context = heard
 
       act(() => {
-        handlers.onDelegation('gemini_del_1', heard, {
+        void handlers.onDelegation('gemini_del_1', heard, {
           action: 'ask',
           request: 'What is the current weather in Tokyo?'
         })
@@ -506,7 +506,7 @@ describe('Gemini Live mode in useVoiceLiveConversation', () => {
         vi.advanceTimersByTime(920)
       })
       act(() => {
-        handlers.onDelegation('gemini_del_2', heard, {
+        void handlers.onDelegation('gemini_del_2', heard, {
           action: 'ask',
           request: 'What is the current weather in Tokyo? '
         })
@@ -517,7 +517,7 @@ describe('Gemini Live mode in useVoiceLiveConversation', () => {
 
       // A different request still supersedes the running one.
       act(() => {
-        handlers.onDelegation('gemini_del_3', heard, { action: 'ask', request: 'What about Osaka?' })
+        void handlers.onDelegation('gemini_del_3', heard, { action: 'ask', request: 'What about Osaka?' })
       })
 
       expect(onInterrupt).toHaveBeenCalledTimes(1)
@@ -563,7 +563,7 @@ describe('Grok Voice delegation → Hermes turn', () => {
     const context = [{ endMs: 1_000, speaker: 'user' as const, startMs: 0, text: said }]
 
     act(() => {
-      handlers.onDelegation('call_1', context, { action: 'ask', request: rewrite })
+      void handlers.onDelegation('call_1', context, { action: 'ask', request: rewrite })
     })
 
     expect(onSubmit).toHaveBeenCalledWith(said, expect.stringContaining(`User: ${said}`))
@@ -575,7 +575,7 @@ describe('Grok Voice delegation → Hermes turn', () => {
     const next = await openGrok()
 
     act(() => {
-      next.handlers.onDelegation('call_2', context, { action: 'ask', request: 'What time is it in Tokyo?' })
+      next.void handlers.onDelegation('call_2', context, { action: 'ask', request: 'What time is it in Tokyo?' })
     })
 
     expect(next.onSubmit).toHaveBeenCalledWith('What time is it in Tokyo?', `User: ${said}`)
@@ -588,10 +588,10 @@ describe('Grok Voice delegation → Hermes turn', () => {
     const second = { endMs: 2_000, speaker: 'user' as const, startMs: 1_200, text: 'Also find parking near it ' }
 
     act(() => {
-      handlers.onDelegation('call_1', [first], { action: 'ask', request: 'Book a table for two at 8 PM' })
+      void handlers.onDelegation('call_1', [first], { action: 'ask', request: 'Book a table for two at 8 PM' })
     })
     act(() => {
-      handlers.onDelegation('call_2', [first, ack, second], {
+      void handlers.onDelegation('call_2', [first, ack, second], {
         action: 'ask',
         request: 'Find parking near the restaurant'
       })
@@ -610,10 +610,10 @@ describe('Grok Voice delegation → Hermes turn', () => {
     const next = { endMs: 2_000, speaker: 'user' as const, startMs: 1_200, text: 'Find parking downtown ' }
 
     act(() => {
-      handlers.onDelegation('call_1', [cancel], { action: 'cancel' })
+      void handlers.onDelegation('call_1', [cancel], { action: 'cancel' })
     })
     act(() => {
-      handlers.onDelegation('call_2', [cancel, ack, next], { action: 'ask', request: 'Find parking downtown' })
+      void handlers.onDelegation('call_2', [cancel, ack, next], { action: 'ask', request: 'Find parking downtown' })
     })
 
     expect(onSubmit.mock.calls.map(call => call[0])).toEqual(['Find parking downtown'])
@@ -643,7 +643,7 @@ describe('Live engine work outlives the call', () => {
       await hook.result.current.start()
     })
     act(() => {
-      transport.handlers[0].onDelegation('d1', [{ endMs: 1, speaker: 'user', startMs: 0, text: 'refactor the repo' }])
+      void transport.handlers[0].onDelegation('d1', [{ endMs: 1, speaker: 'user', startMs: 0, text: 'refactor the repo' }])
     })
     hook.rerender({ busy: true })
 
@@ -677,7 +677,7 @@ describe('Live engine work outlives the call', () => {
       await hook.result.current.start()
     })
     await act(async () => {
-      transport.geminiHandlers[0].onDelegation('d1', [], { action: 'steer', request: 'make it Thursday' })
+      void transport.geminiHandlers[0].onDelegation('d1', [], { action: 'steer', request: 'make it Thursday' })
     })
 
     expect(onSteer).toHaveBeenCalledWith('make it Thursday')
@@ -704,7 +704,7 @@ describe('Live engine work outlives the call', () => {
     })
     const session = transport.sessions.at(-1)!
     act(() => {
-      transport.handlers.at(-1)!.onDelegation('d1', [{ endMs: 1, speaker: 'user', startMs: 0, text: 'weather in Lisbon' }])
+      void transport.handlers.at(-1)!.onDelegation('d1', [{ endMs: 1, speaker: 'user', startMs: 0, text: 'weather in Lisbon' }])
     })
     hook.rerender({ busy: true })
     await act(async () => {
@@ -771,7 +771,7 @@ describe('Each live call starts clean', () => {
     })
     const session = transport.sessions.at(-1)!
     act(() => {
-      transport.handlers.at(-1)!.onDelegation('d2', [{ endMs: 1, speaker: 'user', startMs: 0, text: 'weather in Lisbon' }])
+      void transport.handlers.at(-1)!.onDelegation('d2', [{ endMs: 1, speaker: 'user', startMs: 0, text: 'weather in Lisbon' }])
     })
     hook.rerender({ busy: true })
     await act(async () => {
@@ -808,10 +808,10 @@ describe('Each live call starts clean', () => {
     })
     const handlers = transport.geminiHandlers.at(-1)!
     await act(async () => {
-      handlers.onDelegation('d1', [], { action: 'steer', request: 'make it Thursday' })
+      void handlers.onDelegation('d1', [], { action: 'steer', request: 'make it Thursday' })
     })
     await act(async () => {
-      handlers.onDelegation('d1', [], { action: 'cancel' })
+      void handlers.onDelegation('d1', [], { action: 'cancel' })
     })
     await act(async () => {
       refuse(false)
@@ -862,7 +862,7 @@ describe('Live voice while Hermes works', () => {
     const handlers = transport.handlers.at(-1)!
     const session = transport.sessions.at(-1)!
     act(() => {
-      handlers.onDelegation('d1', [{ endMs: 1, speaker: 'user', startMs: 0, text: 'top Hacker News stories' }])
+      void handlers.onDelegation('d1', [{ endMs: 1, speaker: 'user', startMs: 0, text: 'top Hacker News stories' }])
     })
     hook.rerender({ busy: true })
     const wait = (ms: number) => act(async () => {
@@ -969,7 +969,7 @@ describe('Live voice while Hermes works', () => {
     await wait(1_000)
     act(() => handlers.onUserSpeaking?.(false))
     act(() => {
-      handlers.onDelegation('d2', [{ endMs: 2, speaker: 'user', startMs: 1, text: 'actually check Rome instead' }])
+      void handlers.onDelegation('d2', [{ endMs: 2, speaker: 'user', startMs: 1, text: 'actually check Rome instead' }])
     })
     hook.rerender({ busy: true })
     await wait(5_000)
@@ -1101,7 +1101,7 @@ describe('Live voice while Hermes works', () => {
     })
 
     act(() => {
-      handlers.onDelegation('d1', [{ endMs: 1, speaker: 'user', startMs: 0, text: 'compare five commuter e-bikes' }])
+      void handlers.onDelegation('d1', [{ endMs: 1, speaker: 'user', startMs: 0, text: 'compare five commuter e-bikes' }])
     })
     hook.rerender({ busy: true })
     await wait(20_000)
@@ -1111,7 +1111,7 @@ describe('Live voice while Hermes works', () => {
     await wait(3_000)
     act(() => handlers.onSpeakingChange?.(false))
     act(() => {
-      handlers.onDelegation('d2', [{ endMs: 2, speaker: 'user', startMs: 1, text: 'make sure it says whether each one has a throttle' }])
+      void handlers.onDelegation('d2', [{ endMs: 2, speaker: 'user', startMs: 1, text: 'make sure it says whether each one has a throttle' }])
     })
 
     const [prompt, context] = onSubmit.mock.calls.at(-1) as [string, string]
@@ -1154,14 +1154,14 @@ describe('Live voice while Hermes works', () => {
     const request = { endMs: 1, speaker: 'user' as const, startMs: 0, text: 'plan a hike for the better weekend day' }
 
     act(() => {
-      handlers.onDelegation('d1', [request])
+      void handlers.onDelegation('d1', [request])
     })
     hook.rerender({ busy: true })
 
     // GPT-Live opens a delegation for the status question too (hl3, hl7).
     const asksStatus = () =>
       act(() => {
-        handlers.onDelegation('d2', [
+        void handlers.onDelegation('d2', [
           request,
           { endMs: 2, speaker: 'assistant', startMs: 1, text: "Sure, I'll check the forecast and the trails." },
           { endMs: 3, speaker: 'user', startMs: 2, text: 'How far along are you?' }
@@ -1249,7 +1249,7 @@ describe('Live voice while Hermes works', () => {
     const fragment = (speaker: 'assistant' | 'user', text: string) => ({ endMs: 1, speaker, startMs: 0, text })
 
     act(() => {
-      handlers.onDelegation('d1', [fragment('user', 'Weekend weather in Lisbon, Madrid and Paris')])
+      void handlers.onDelegation('d1', [fragment('user', 'Weekend weather in Lisbon, Madrid and Paris')])
     })
     await act(async () => {
       await vi.advanceTimersByTimeAsync(3_000)
@@ -1289,7 +1289,7 @@ describe('Live voice while Hermes works', () => {
     const said = "Actually swap Paris for Rome. How's it going?"
 
     act(() => {
-      handlers.onDelegation('d1', [fragment('user', 'Weekend weather in Lisbon, Madrid and Paris')])
+      void handlers.onDelegation('d1', [fragment('user', 'Weekend weather in Lisbon, Madrid and Paris')])
     })
     await act(async () => {
       await vi.advanceTimersByTimeAsync(3_000)
@@ -1333,7 +1333,7 @@ describe('Live voice while Hermes works', () => {
       await hook.result.current.start()
     })
     act(() => {
-      transport.handlers.at(-1)!.onDelegation('d2', [{ endMs: 2, speaker: 'user', startMs: 1, text: 'check Rome instead' }])
+      void transport.handlers.at(-1)!.onDelegation('d2', [{ endMs: 2, speaker: 'user', startMs: 1, text: 'check Rome instead' }])
     })
 
     expect(String(onSubmit.mock.calls.at(-1)?.[1])).not.toContain('never spoken')
@@ -1373,7 +1373,7 @@ describe('Live voice while Hermes works', () => {
     })
 
     act(() => {
-      handlers.onDelegation('d1', [], { action: 'ask', request: 'Weekend weather in Lisbon, Madrid and Paris' })
+      void handlers.onDelegation('d1', [], { action: 'ask', request: 'Weekend weather in Lisbon, Madrid and Paris' })
     })
     hook.rerender({ busy: true })
     await wait(3_000)
@@ -1383,7 +1383,7 @@ describe('Live voice while Hermes works', () => {
     // "Actually, swap Paris for Rome." The redirect seals the partial answer and the turn restarts:
     // busy reads false for a beat in between.
     await act(async () => {
-      handlers.onDelegation('d1', [], { action: 'steer', request: 'Swap Paris for Rome' })
+      void handlers.onDelegation('d1', [], { action: 'steer', request: 'Swap Paris for Rome' })
     })
     // The correction row entered the chat below the partial answer as the steer went out.
     reply = belowCorrection(voiceReply(false, ['a1', 'Madrid will be cooler with highs around 12 degrees. Paris']))
@@ -1440,7 +1440,7 @@ describe('Live voice while Hermes works', () => {
     })
 
     act(() => {
-      handlers.onDelegation('d1', [], { action: 'ask', request: 'Weekend weather in Lisbon, Madrid and Paris' })
+      void handlers.onDelegation('d1', [], { action: 'ask', request: 'Weekend weather in Lisbon, Madrid and Paris' })
     })
     hook.rerender({ busy: true })
     await wait(3_000)
@@ -1448,7 +1448,7 @@ describe('Live voice while Hermes works', () => {
     await wait(2_000)
 
     act(() => {
-      handlers.onDelegation('d1', [], { action: 'steer', request: 'Swap Paris for Rome' })
+      void handlers.onDelegation('d1', [], { action: 'steer', request: 'Swap Paris for Rome' })
     })
     // The old answer keeps streaming above the correction row while the redirect is in flight.
     reply = belowCorrection(voiceReply(true, ['a1', 'Madrid will be cooler with highs around 12 degrees. Paris will be']))
@@ -1503,14 +1503,14 @@ describe('Live voice while Hermes works', () => {
     })
 
     act(() => {
-      handlers.onDelegation('d1', [], { action: 'ask', request: 'Weekend weather in Lisbon, Madrid and Paris' })
+      void handlers.onDelegation('d1', [], { action: 'ask', request: 'Weekend weather in Lisbon, Madrid and Paris' })
     })
     hook.rerender({ busy: true })
     await wait(3_000)
 
     // Steered while Hermes was still searching: no answer text exists yet.
     act(() => {
-      handlers.onDelegation('d1', [], { action: 'steer', request: 'Swap Paris for Rome' })
+      void handlers.onDelegation('d1', [], { action: 'steer', request: 'Swap Paris for Rome' })
     })
     // The old turn's first words arrive while the redirect is in flight, in the bubble its stream
     // had open: above the correction row.
@@ -1559,14 +1559,14 @@ describe('Live voice while Hermes works', () => {
     const old: [string, string][] = oldWords ? [oldWords] : []
 
     act(() => {
-      handlers.onDelegation('d1', [], { action: 'ask', request: 'Weekend weather in Lisbon, Madrid and Paris' })
+      void handlers.onDelegation('d1', [], { action: 'ask', request: 'Weekend weather in Lisbon, Madrid and Paris' })
     })
     hook.rerender({ busy: true })
     reply = old.length ? voiceReply(true, ...old) : null
     await wait(3_000)
 
     act(() => {
-      handlers.onDelegation('d1', [], { action: 'steer', request: 'Swap Paris for Rome' })
+      void handlers.onDelegation('d1', [], { action: 'steer', request: 'Swap Paris for Rome' })
     })
     // The redirect took effect and its answer shows 800 ms later, below the correction row; the
     // acknowledgement takes 2 s (review repro: elapsed time since the steer silenced this answer).
@@ -1611,7 +1611,7 @@ describe('Live voice while Hermes works', () => {
     const fragment = (speaker: 'assistant' | 'user', text: string) => ({ endMs: 1, speaker, startMs: 0, text })
 
     act(() => {
-      handlers.onDelegation('d1', [fragment('user', 'Weekend weather in Lisbon, Madrid and Paris')])
+      void handlers.onDelegation('d1', [fragment('user', 'Weekend weather in Lisbon, Madrid and Paris')])
     })
     hook.rerender({ busy: true })
     await wait(3_000)
@@ -1682,7 +1682,7 @@ describe('Live voice while Hermes works', () => {
     }
 
     act(() => {
-      handlers.onDelegation('d1', [fragment('user', 'Weekend weather in Lisbon, Madrid and Paris')])
+      void handlers.onDelegation('d1', [fragment('user', 'Weekend weather in Lisbon, Madrid and Paris')])
     })
     hook.rerender({ busy: true })
     await wait(3_000)
@@ -1730,7 +1730,7 @@ describe('Live voice while Hermes works', () => {
 
     await wait(3_000)
     act(() => {
-      handlers.onDelegation('d2', [{ endMs: 2, speaker: 'user', startMs: 1, text: 'actually make it Rome' }])
+      void handlers.onDelegation('d2', [{ endMs: 2, speaker: 'user', startMs: 1, text: 'actually make it Rome' }])
     })
     await wait(400)
     // The interrupted turn ends; the new one starts a couple of seconds later.
@@ -1842,7 +1842,7 @@ describe('Live voice while Hermes works', () => {
       await vi.advanceTimersByTimeAsync(ms)
     })
     act(() => {
-      handlers.onDelegation('d1', [{ endMs: 1, speaker: 'user', startMs: 0, text: 'book me a table at Nopa' }])
+      void handlers.onDelegation('d1', [{ endMs: 1, speaker: 'user', startMs: 0, text: 'book me a table at Nopa' }])
     })
     hook.rerender({ busy: true })
     await wait(3_000)
@@ -1856,7 +1856,7 @@ describe('Live voice while Hermes works', () => {
     // The voice may also hand the answer off as a request: it is the card's answer, not a new task.
     act(() => handlers.onTranscript?.({ endMs: 2, speaker: 'user', startMs: 1, text: 'The second one.' }))
     act(() => {
-      handlers.onDelegation('d2', [{ endMs: 2, speaker: 'user', startMs: 1, text: 'The second one.' }])
+      void handlers.onDelegation('d2', [{ endMs: 2, speaker: 'user', startMs: 1, text: 'The second one.' }])
     })
     await wait(2_000)
 
@@ -1904,7 +1904,7 @@ describe('Live voice while Hermes works', () => {
       await vi.advanceTimersByTimeAsync(ms)
     })
     act(() => {
-      handlers.onDelegation('d1', [{ endMs: 1, speaker: 'user', startMs: 0, text: 'book me a table at Nopa' }], {
+      void handlers.onDelegation('d1', [{ endMs: 1, speaker: 'user', startMs: 0, text: 'book me a table at Nopa' }], {
         utterance: 1
       })
     })
@@ -1969,14 +1969,14 @@ describe('Words the voice answered itself never join the next request', () => {
     // Braces: `onDelegation` is async, and an act() handed its promise unawaited wedges React's act
     // queue for every later test in the worker (the ui project does not isolate files).
     act(() => {
-      handlers.onDelegation('d1', [request])
+      void handlers.onDelegation('d1', [request])
     })
     hook.rerender({ busy: true })
     act(() => {
-      handlers.onDelegation('d2', [request, ack, status])
+      void handlers.onDelegation('d2', [request, ack, status])
     })
     act(() => {
-      handlers.onDelegation('d3', [request, ack, status, reply, more])
+      void handlers.onDelegation('d3', [request, ack, status, reply, more])
     })
     await act(async () => {
       await vi.advanceTimersByTimeAsync(3_000)

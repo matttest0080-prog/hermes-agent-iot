@@ -74,7 +74,7 @@ describe('GPT-Live hand-off with no user words', () => {
     }
 
     await act(async () => {
-      handlers.onDelegation('item_own', [monologue])
+      void handlers.onDelegation('item_own', [monologue])
     })
 
     expect(onSubmit).not.toHaveBeenCalled()
@@ -82,7 +82,7 @@ describe('GPT-Live hand-off with no user words', () => {
     const asked = { endMs: 9_000, speaker: 'user' as const, startMs: 7_500, text: "What's the weather like in Tokyo right now?" }
 
     await act(async () => {
-      handlers.onDelegation('item_user', [monologue, asked])
+      void handlers.onDelegation('item_user', [monologue, asked])
     })
 
     expect(onSubmit).toHaveBeenCalledOnce()

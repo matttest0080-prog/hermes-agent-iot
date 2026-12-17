@@ -522,7 +522,7 @@ export class RealtimeSocketLiveSession implements VoiceLiveTransport {
       this.turns.requestResponse()
     }
 
-    this.handlers.onDelegation(delegationId, this.contextWindow(), {
+    void this.handlers.onDelegation(delegationId, this.contextWindow(), {
       action: tool.action,
       ...(request ? { request } : {})
     })
