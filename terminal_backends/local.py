@@ -869,6 +869,12 @@ def _prepend_hermes_bin_dir(existing_path: str) -> str:
     if bin_dir and _HERMES_BIN_DIR_IS_PAYLOAD:
         rest = [entry for entry in existing_path.split(os.pathsep) if entry and entry != bin_dir]
         return os.pathsep.join([bin_dir, *rest])
+    from agent.session_client_env import bound_client_env
+    if bin_dir and bound_client_env() is not None:
+        # A shell session owns its PATH ordering. Keep bare hermes available as
+        # a fallback without putting the daemon's entire venv ahead of its tools.
+        entries = [entry for entry in existing_path.split(os.pathsep) if entry]
+        return os.pathsep.join([*entries, bin_dir]) if bin_dir not in entries else existing_path
     return _prepend_missing_path_entries(existing_path, [bin_dir] if bin_dir else [])
 
 
