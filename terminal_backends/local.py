@@ -787,7 +787,11 @@ def _user_tools_first(existing_path: str) -> str:
     coreutils ahead of System32's lookalikes."""
     from pm.user_facing import user_facing_path
 
-    path = user_facing_path(existing_path)
+    try:
+        path = user_facing_path(existing_path)
+    except RuntimeError:
+        # Pi 2 / armv7l has no PM store target; keep the user's PATH as-is.
+        path = existing_path
     bash_dirs = _git_bash_bin_dirs()
     keys = {os.path.normcase(d) for d in bash_dirs}
     rest = [p for p in path.split(os.pathsep) if p and os.path.normcase(p) not in keys]
