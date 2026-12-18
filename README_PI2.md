@@ -52,11 +52,11 @@ with a packaged default config; the latter isolate running Hermes instances.
 
 PyPI users install exactly one public extra into a virtual environment, then
 apply its config without invoking pip. The current published PyPI release is
-[`1.0.1`](https://pypi.org/project/hermes-agent-iot/1.0.1/); see the [1.0.1 release record](docs/release-v1.0.1.md) and the [1.0.0 release record](docs/release-v1.0.0.md).
+[`1.0.6`](https://pypi.org/project/hermes-agent-iot/1.0.6/); see the [1.0.6 release record](docs/release-v1.0.6.md), [1.0.1 release record](docs/release-v1.0.1.md) and [1.0.0 release record](docs/release-v1.0.0.md).
 
-`1.0.1` names upstream `v1.0.0`, which is the desktop release. **This profile ships no desktop**: a Pi 2 install is the Python package only — no `apps/desktop`, no web bundle, no JS toolchain. Upstream's `engines.node >=26` also has no `linux-armv7l` build (Node 22 does), so nothing here depends on it. The Python path is unchanged and `requires-python` matches upstream (`>=3.11,<3.15`).
+`1.0.6` names upstream `v1.0.6`. **This profile ships no desktop**: a Pi 2 install is the Python package only — no `apps/desktop`, no web bundle, no JS toolchain. Upstream's `engines.node >=26` also has no `linux-armv7l` build (Node 22 does), so nothing here depends on it. The Python path is unchanged and `requires-python` matches upstream (`>=3.11,<3.15`).
 
-`1.0.1` is a patch over `1.0.0`: the gateway no longer imports `aiohttp` while starting its control socket, so a Python 3.13 `[minimal]` install boots with no extra package. `1.0.0` did need a manual `aiohttp==3.14.5` (documented in its own record below). Earlier source and wheel-candidate tests below record their exact versions and scope.
+`1.0.6` syncs upstream `v1.0.0` → `v1.0.6` and keeps the 1.0.1 aiohttp boot fix: the gateway no longer imports `aiohttp` while starting its control socket, so a Python 3.13 `[minimal]` install boots with no extra package. It also fixes the armv7l terminal regression in upstream v1.0.6: `_user_tools_first()` now catches `pm.store.current_target()`'s `RuntimeError: unsupported architecture: armv7l` and keeps the user PATH unchanged. Earlier source and wheel-candidate tests below record their exact versions and scope.
 
 ```bash
 python3 --version  # must be >=3.11,<3.15
@@ -64,7 +64,7 @@ python3 -m venv ~/.venvs/hermes-iot
 source ~/.venvs/hermes-iot/bin/activate
 
 python -m pip install --upgrade pip
-python -m pip install 'hermes-agent-iot[minimal]==1.0.1'
+python -m pip install 'hermes-agent-iot[minimal]==1.0.6'
 hermes-iot setup --profile minimal
 hermes-iot profile show
 python -m pip check
@@ -93,6 +93,26 @@ The wheel also excludes the repository's non-English locale catalog. It does
 not silently download missing skills, MCP catalogs, locale files, Dashboard, or
 TUI assets. Use the `pi2-lite` source installer for catalog browsing/install,
 localized UI, Dashboard/TUI operation, or frontend/source development.
+
+### Released-wheel hardware validation: `1.0.6`
+
+On 2026-12-18 the published 1.0.6 wheel
+(`hermes_agent_iot-1.0.6-py3-none-any.whl`, 19,390,668 bytes, SHA-256
+`ef6ca1227d2a841d302fb0bafae45a28c864e0a8cd037de779dc10f3ca3d8428`) was
+downloaded from PyPI on the same physical Raspberry Pi 2 Model B Rev. 1.1
+(`armv7l`, 32-bit, 921 MiB RAM, Raspbian 13 trixie, Python 3.13.5), verified
+against the PyPI hash, and force-reinstalled into the 1.0.1 validation venv:
+
+- Install over 1.0.1 took **5m 30s**; `hermes --version` reported
+  `Hermes Agent v1.0.6 (2026.11.9)`; `pip check` was clean and `aiohttp` was
+  absent.
+- One-shot remote-model turns returned `PI2-1.0.6-OK` in **139 s** (first run,
+  bytecode compilation) and `PI2-1.0.6-OK-2` in **47 s**.
+- A tool-calling turn ran `uname -m` through the terminal tool in **1.6 s**
+  and answered `V106-TOOLS armv7l` in **45 s**.
+- The armv7l PATH fallback in this release fixes a real v1.0.6 regression in
+  `pm.user_facing.user_facing_path()`; it was caught during pre-release wheel
+  validation on this Pi and fixed in PR #96 before tagging.
 
 ### Patch-release hardware validation: `1.0.1`
 
