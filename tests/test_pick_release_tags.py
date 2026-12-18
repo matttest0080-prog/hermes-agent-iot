@@ -2,13 +2,17 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ruamel.yaml import YAML
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = REPO_ROOT / ".github/workflows/install-e2e.yml"
 
 
-def test_release_workflow_triggers_for_iot_and_pi2_tags() -> None:
-    workflow = WORKFLOW.read_text()
-    assert "- 'iot-v*'" in workflow
-    assert "- 'v[0-9]+.[0-9]+-pi2'" in workflow
-    assert "- 'v[0-9]+.[0-9]+.[0-9]+-pi2'" in workflow
+def test_install_e2e_has_no_automatic_schedule_or_tag_push_triggers() -> None:
+    workflow = YAML(typ="base").load(WORKFLOW.read_text(encoding="utf-8"))
+    triggers = workflow["on"]
+    assert "workflow_dispatch" in triggers
+    assert "workflow_call" in triggers
+    assert "schedule" not in triggers
+    assert "push" not in triggers

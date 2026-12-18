@@ -132,19 +132,11 @@ on:
         type: string
         default: ''
 
-  # Fork additions, restored after upstream rewrites dropped them: keep the
-  # install/update E2E running on this fork's release tags and on the 12-hourly cron.
-  schedule:
-    # Every 12 hours, off the hour to avoid the top-of-hour runner crunch.
-    - cron: '20 7,19 * * *'
-  push:
-    tags:
-      # Release tags only: the repo also carries backup/* and one-off tags.
-      - 'v[0-9]+.[0-9]+.[0-9]+'
-      - 'v[0-9]+.[0-9]+.[0-9]+.[0-9]+'
-      - 'v[0-9]+.[0-9]+-pi2'
-      - 'v[0-9]+.[0-9]+.[0-9]+-pi2'
-      - 'iot-v*'
+  # Fork: automatic schedule/tag triggers were removed. Upstream's
+  # pick_tags.py floor assumes origin's v1.0.0 is upstream v1.0.0, but this
+  # fork's stale v1.0.0 tag lacks scripts/install.sh, so every auto run failed.
+  # This workflow now runs only via workflow_dispatch / workflow_call (Stable
+  # Release). The published Pi 2 wheel is validated directly on hardware.
 permissions:
   contents: read
 
