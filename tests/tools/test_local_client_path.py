@@ -25,3 +25,15 @@ def test_payload_launcher_precedence_is_not_weakened(tmp_path, monkeypatch):
     monkeypatch.setattr(local, "_HERMES_BIN_DIR_IS_PAYLOAD", True)
     with client_env_scope({"PATH": client}):
         assert local._prepend_hermes_bin_dir(client).split(os.pathsep) == [payload, client]
+
+
+def test_user_tools_first_falls_back_when_pm_has_no_store_target(monkeypatch):
+    """Pi 2 (armv7l) has no PM store target: PATH setup must not crash the terminal tool."""
+    import pm.user_facing
+
+    def unsupported(path):
+        raise RuntimeError("unsupported architecture: armv7l")
+
+    monkeypatch.setattr(pm.user_facing, "user_facing_path", unsupported)
+    path = "/usr/local/bin:/usr/bin:/bin"
+    assert local._user_tools_first(path) == path
