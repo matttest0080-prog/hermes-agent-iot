@@ -73,11 +73,10 @@ def _probe_custom_endpoint(effective_key: str, effective_url: str) -> tuple[dict
     return probe, effective_url
 
 
-def _pick_detected_model(detected_models: list, default_model: str = "") -> str:
+def _pick_detected_model(detected_models: list) -> str:
     """Model-name step of the custom flow: confirm a single detection, number-pick from
     several, or type one. Raises KeyboardInterrupt/EOFError like the prompts it wraps."""
-    hint = f" [{default_model}]" if default_model else ""
-    manual = f"Model name (e.g. gpt-4, llama-3-70b){hint}: "
+    manual = "Model name (e.g. gpt-4, llama-3-70b): "
     if len(detected_models) == 1:
         print(f"  Detected model: {detected_models[0]}")
         if input("  Use this model? [Y/n]: ").strip().lower() in {"", "y", "yes"}:
@@ -90,8 +89,8 @@ def _pick_detected_model(detected_models: list, default_model: str = "") -> str:
         pick = input(f"  Select model [1-{len(detected_models)}] or type name: ").strip()
         if pick.isdigit() and 1 <= int(pick) <= len(detected_models):
             return detected_models[int(pick) - 1]
-        return pick or default_model
-    return line_input(manual).strip() or default_model
+        return pick
+    return line_input(manual).strip()
 
 
 def _key_for_endpoint(api_key: str, current_key: str, current_url: str, effective_url: str):
@@ -117,42 +116,25 @@ def _key_for_endpoint(api_key: str, current_key: str, current_url: str, effectiv
         return None
 
 
-def _model_flow_local_llama(config):
-    """Configure a local llama.cpp/llama-server OpenAI-compatible endpoint."""
-    return _model_flow_custom(
-        config,
-        preset={
-            "base_url": "http://127.0.0.1:8080/v1",
-            "api_key": "local",
-            "model": "pi2-local",
-        },
-    )
-
-
-def _model_flow_custom(config, *, preset=None):
+def _model_flow_custom(config):
     """Custom endpoint: collect URL, API key, and model name; also saved to ``custom_providers`` so
-    it appears in the provider menu on subsequent runs. ``preset`` supplies local llama.cpp defaults."""
+    it appears in the provider menu on subsequent runs."""
     from hermes_cli.main_provider_setup import _auto_provider_name, _prompt_custom_api_mode_selection, _save_custom_provider
     from hermes_cli.auth import _save_model_choice, deactivate_provider
     from hermes_cli.config import get_env_value
     from hermes_cli.secret_prompt import masked_secret_prompt
-    preset = preset if isinstance(preset, dict) else {}
-    current_url = str(preset.get("base_url") or get_env_value("OPENAI_BASE_URL") or "")
-    current_key = str(preset.get("api_key") or get_env_value("OPENAI_API_KEY") or "")
-    default_model = str(preset.get("model") or "")
+    current_url = get_env_value("OPENAI_BASE_URL") or ""
+    current_key = get_env_value("OPENAI_API_KEY") or ""
 
     print("Custom OpenAI-compatible endpoint configuration:")
     if current_url:
         print(f"  Current URL: {current_url}")
-    from agent.redact import mask_secret
-
-    if current_key:
-        print(f"  Current key: {mask_secret(current_key)}")
     print()
 
     try:
         base_url = line_input(f"API base URL [{current_url or 'e.g. https://api.example.com/v1'}]: ").strip()
-        api_key = masked_secret_prompt(f"API key [{mask_secret(current_key) if current_key else 'optional'}]: ").strip()
+        key_hint = "saved" if current_key else "optional"
+        api_key = masked_secret_prompt(f"API key [{key_hint}]: ").strip()
     except (KeyboardInterrupt, EOFError):
         print("\nCancelled.")
         return
@@ -191,7 +173,7 @@ def _model_flow_custom(config, *, preset=None):
 
     # Select model — use probe results when available, fall back to manual input
     try:
-        model_name = _pick_detected_model(probe.get("models") or [], default_model)
+        model_name = _pick_detected_model(probe.get("models") or [])
         context_length_str = line_input("Context length in tokens [leave blank for auto-detect]: ").strip()
         # Display name — shown in the provider menu on future runs
         default_name = _auto_provider_name(effective_url)

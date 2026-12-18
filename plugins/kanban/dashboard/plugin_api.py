@@ -526,8 +526,14 @@ async def upload_task_attachment(
     with _board_conn(board) as (board, conn), _value_error_400():
         task = _require_task(conn, task_id)
         safe_name = _safe_attachment_name(file.filename or "")
-        dest_dir = kanban_db.task_attachments_dir(task.id, board=board)
+        # The configured root may be a link, but the task directory must be a direct child.
+        root = kanban_db.attachments_root(board=board).resolve()
+        dest_dir = root / task.id
+        if task.id in {"", ".", ".."} or dest_dir.name != task.id or dest_dir.is_symlink():
+            raise ValueError("invalid task attachment directory")
         dest_dir.mkdir(parents=True, exist_ok=True)
+        if dest_dir.resolve() != dest_dir:
+            raise ValueError("invalid task attachment directory")
         dest_path = _collision_free_path(dest_dir, safe_name)  # foo.pdf → foo (1).pdf …
         total = 0  # stream in chunks with a hard size cap so one upload can't fill the disk
         try:
@@ -1305,9 +1311,9 @@ def get_task_log(task_id: str, tail: Optional[int] = Query(None, ge=1, le=2_000_
     """Worker stdout/stderr log. ``tail`` caps the response bytes; 404 if the
     task never spawned. On-disk log rotates at 2 MiB with one ``.log.1`` kept."""
     with _board_conn(board) as (board, conn):
-        task = _require_task(conn, task_id)
-    content = kanban_db.read_worker_log(task.id, tail_bytes=tail, board=board)
-    log_path = kanban_db.worker_log_path(task.id, board=board)
+        _require_task(conn, task_id)
+    content = kanban_db.read_worker_log(task_id, tail_bytes=tail, board=board)
+    log_path = kanban_db.worker_log_path(task_id, board=board)
     size = log_path.stat().st_size if log_path.exists() else 0
     return {
         "task_id": task_id, "path": str(log_path), "exists": content is not None,

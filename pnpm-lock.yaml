@@ -11,6 +11,10 @@ overrides:
   minimatch@<11: link:vendor/minimatch-compat-10.2.6
   minimatch@>=11: 11.0.10
   '@electron/osx-sign>isbinaryfile': 5.0.7
+  app-builder-lib>semver@~7.7.3: 7.8.6
+  electron-updater>semver@~7.7.3: 7.8.6
+  glob@^10: 14.0.6
+  glob@^13: 14.0.6
   lodash: 4.18.1
   yauzl: ^3.3.1
   protobufjs: ^8.7.1

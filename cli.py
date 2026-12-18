@@ -1083,6 +1083,8 @@ class HermesCLI(CLIBacktrackMixin, CLIInitMixin, CLITuiRuntimeMixin, CLIProcessN
             from agent.redact import mask_secret
 
             api_key_display = mask_secret(display_key, head=8, tail=4)
+        elif not display_key and self.base_url and self._provider_source is None:
+            api_key_display = "—"
         else:
             api_key_display = _t("cli.config.api_key_not_set")
 

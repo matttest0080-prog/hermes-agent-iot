@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import re
 from typing import Any, Optional
-from urllib.parse import urlsplit
+from urllib.parse import urlparse
 
 DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
+_GEMINI_STUDIO_HOST = "generativelanguage.googleapis.com"
+_VERTEX_EXPRESS_HOST = "aiplatform.googleapis.com"
 # A Vertex AI express-mode base, when the user configures one explicitly: aiplatform serves the
 # same native API under ``{version}/publishers/google/models/…``; the base carries that prefix so
 # every ``{base}/models/{model}:…`` builder (chat, tier probe, TTS) needs no path branching.
@@ -20,20 +22,28 @@ DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 VERTEX_EXPRESS_BASE_URL = "https://aiplatform.googleapis.com/v1beta1/publishers/google"
 
 _API_VERSION_SEGMENT = re.compile(r"^v\d+(?:alpha|beta)?\d*$", re.IGNORECASE)
-_VERTEX_HOST_RE = re.compile(r"^(?:[a-z0-9-]+-)?aiplatform\.googleapis\.com$", re.IGNORECASE)
-_GEMINI_HOST = "generativelanguage.googleapis.com"
 
 
-def _hostname(base_url: Any) -> str:
-    """Lowercased hostname of *base_url* (tolerates a bare host without scheme)."""
-    text = str(base_url or "").strip()
-    if not text:
+def _base_url_hostname(base_url: Any) -> str:
+    """Lowercased URL hostname without the trailing dot, or ``""`` if absent.
+
+    Substring checks on the whole URL accepted lookalikes such as
+    ``generativelanguage.googleapis.com.evil.example``. ``urlparse`` ignores credentials and
+    ports; the scheme-less form is common for configured host roots.
+    """
+    raw = str(base_url or "").strip()
+    if not raw:
         return ""
     try:
-        parsed = urlsplit(text if "://" in text else f"//{text}")
-    except ValueError:
+        parsed = urlparse(raw if raw.startswith("//") or "://" in raw else f"//{raw}")
+        return (parsed.hostname or "").lower().rstrip(".")
+    except ValueError:  # malformed bracketed host or authority
         return ""
-    return (parsed.hostname or "").rstrip(".").lower()
+
+
+def is_gemini_studio_base_url(base_url: Any) -> bool:
+    """True only for the exact Google AI Studio (generativelanguage) hostname."""
+    return _base_url_hostname(base_url) == _GEMINI_STUDIO_HOST
 
 
 def is_vertex_express_base_url(base_url: str) -> bool:
@@ -42,7 +52,10 @@ def is_vertex_express_base_url(base_url: str) -> bool:
     The OAuth Vertex provider's ``…/endpoints/openapi`` base is OpenAI-compatible and must stay off
     the native adapter."""
     normalized = str(base_url or "").strip().lower()
-    return bool(_VERTEX_HOST_RE.match(_hostname(normalized))) and "/endpoints/" not in normalized
+    host = _base_url_hostname(normalized)
+    # Vertex project URLs also use {region}-aiplatform.googleapis.com.
+    vertex = host == _VERTEX_EXPRESS_HOST or host.endswith(f"-{_VERTEX_EXPRESS_HOST}")
+    return vertex and "/endpoints/" not in normalized
 
 
 def normalize_gemini_base_url(base_url: Optional[str]) -> str:
@@ -79,13 +92,13 @@ def is_native_gemini_base_url(base_url: str) -> bool:
     normalized = str(base_url or "").strip().rstrip("/").lower()
     if normalized.endswith("/openai"):
         return False
-    return _hostname(normalized) == _GEMINI_HOST or is_vertex_express_base_url(normalized)
+    return is_gemini_studio_base_url(base_url) or is_vertex_express_base_url(base_url)
 
 
 def is_gemini_openai_compat_base_url(base_url: Any) -> bool:
     """True for Google AI Studio's OpenAI-compatible ``…/openai`` subpath."""
     normalized = str(base_url or "").strip().rstrip("/").lower()
-    return bool(normalized) and _hostname(normalized) == _GEMINI_HOST and normalized.endswith("/openai")
+    return bool(normalized) and is_gemini_studio_base_url(base_url) and normalized.endswith("/openai")
 
 
 def gemini_accepts_parameters_json_schema(base_url: str) -> bool:
