@@ -38,7 +38,7 @@ python3 --version
 python3 -m venv ~/.venvs/hermes-iot
 source ~/.venvs/hermes-iot/bin/activate
 python -m pip install --upgrade pip
-python -m pip install 'hermes-agent-iot[minimal]==1.0.1'
+python -m pip install 'hermes-agent-iot[minimal]==1.0.6'
 python -m pip check
 
 hermes-iot setup --profile minimal
@@ -78,7 +78,7 @@ hermes
 让 PyPI extra 与 setup profile 保持一致。例如：
 
 ```bash
-python -m pip install 'hermes-agent-iot[iot]==1.0.1'
+python -m pip install 'hermes-agent-iot[iot]==1.0.6'
 hermes-iot setup --profile iot
 ```
 
@@ -126,7 +126,7 @@ hermes-iot setup --profile iot
 
 ## 已发布版本与历史 Pi 2 硬件验证
 
-当前公开 PyPI 版本为 [`1.0.1`](https://pypi.org/project/hermes-agent-iot/1.0.1/)（= upstream `v1.0.0` 同步加 fork 修补；1.0.1 修复 Python 3.13 上的 gateway 启动问题），[GitHub Release](https://github.com/matttest0080-prog/hermes-agent-iot/releases/tag/iot-v1.0.1)，详见[1.0.1 发布记录](docs/release-v1.0.1.md)。`1.0.1` 已在 Raspberry Pi 2B 实机验收（不需要额外安装 aiohttp）。以下是 `0.22.2.post1` 的历史硬件记录，不代表当前 PyPI 版本：
+当前公开 PyPI 版本为 [`1.0.6`](https://pypi.org/project/hermes-agent-iot/1.0.6/)（= upstream `v1.0.6` 同步加 fork 修补，包含 Pi 2 `armv7l` terminal PATH 修复），[GitHub Release](https://github.com/matttest0080-prog/hermes-agent-iot/releases/tag/iot-v1.0.6)，详见[1.0.6 发布记录](docs/release-v1.0.6.md)。`1.0.6` 已用正式 PyPI wheel 在 Raspberry Pi 2B 实机验收（`pip check` 干净、无需额外安装 aiohttp、terminal tool 的 `uname -m` 经 1.6 s 得到 `armv7l`）。以下是 `0.22.2.post1` 的历史硬件记录，不代表当前 PyPI 版本：
 
 - PyPI: [`hermes-agent-iot 0.22.2.post1`](https://pypi.org/project/hermes-agent-iot/0.22.2.post1/)
 - Tag: `iot-v0.22.2.post1`

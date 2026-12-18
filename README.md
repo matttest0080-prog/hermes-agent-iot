@@ -15,7 +15,7 @@
 
 Hermes Agent IoT is an IoT/robotics-focused fork of [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent). The maintained `pi2-lite` branch focuses on constrained Raspberry Pi and edge deployments while preserving the upstream Hermes Agent runtime and ecosystem.
 
-> **版本與升級注意事項：** [`1.0.1` 已正式發布 PyPI](https://pypi.org/project/hermes-agent-iot/1.0.1/)（= upstream `v1.0.0` 同步＋fork 修補，1.0.1 修掉 Python 3.13 的 gateway 開機缺陷），release tag 為 [`iot-v1.0.1`](https://github.com/matttest0080-prog/hermes-agent-iot/releases/tag/iot-v1.0.1)；[正式產物與驗收紀錄](docs/release-v1.0.1.md)列出 tag CI、wheel 雜湊與 Pi 2 實機驗收結果。此 fork 保留獨立 `browser-harness-hermes-compat` 與 Pillow 13 修補。升級建議使用**全新 venv**，不要混裝官方／獨立 browser distributions；見 [相容性與遷移說明](docs/browser-harness-compat.md)。
+> **版本與升級注意事項：** [`1.0.6` 已正式發布 PyPI](https://pypi.org/project/hermes-agent-iot/1.0.6/)（= upstream `v1.0.6` 同步＋fork 修補，含 Pi 2 `armv7l` terminal PATH 修復），release tag 為 [`iot-v1.0.6`](https://github.com/matttest0080-prog/hermes-agent-iot/releases/tag/iot-v1.0.6)；[正式產物與驗收紀錄](docs/release-v1.0.6.md)列出 tag CI、wheel 雜湊與 Pi 2 實機驗收結果。此 fork 保留獨立 `browser-harness-hermes-compat` 與 Pillow 13 修補。升級建議使用**全新 venv**，不要混裝官方／獨立 browser distributions；見 [相容性與遷移說明](docs/browser-harness-compat.md)。
 
 ## 相關影片
 
@@ -35,10 +35,10 @@ Hermes Agent IoT requires Python `>=3.11,<3.15`. Install it in a virtual environ
 
 ```bash
 python3 --version
-python3 -m venv ~/.venvs/hermes-iot-1.0.1
-source ~/.venvs/hermes-iot-1.0.1/bin/activate
+python3 -m venv ~/.venvs/hermes-iot-1.0.6
+source ~/.venvs/hermes-iot-1.0.6/bin/activate
 python -m pip install --upgrade pip
-python -m pip install 'hermes-agent-iot[minimal]==1.0.1'
+python -m pip install 'hermes-agent-iot[minimal]==1.0.6'
 python -m pip check
 
 hermes-iot setup --profile minimal
@@ -210,7 +210,7 @@ On 2026-11-16, before publication, the sanitized local candidate wheel built fro
 Keep the PyPI extra and setup profile aligned. For example:
 
 ```bash
-python -m pip install 'hermes-agent-iot[iot]==1.0.1'
+python -m pip install 'hermes-agent-iot[iot]==1.0.6'
 hermes-iot setup --profile iot
 ```
 
@@ -258,20 +258,18 @@ This fork may intentionally lag upstream `main` while dependency changes, IoT pa
 
 ## 發行與驗證紀錄
 
-### 目前 PyPI 發行版：`1.0.1`（upstream `v1.0.0` 同步＋gateway 開機修復）
+### 目前 PyPI 發行版：`1.0.6`（upstream `v1.0.6` 同步＋Pi 2 armv7l 修復）
 
-- Package／tag：`hermes-agent-iot 1.0.1`／[`iot-v1.0.1`](https://github.com/matttest0080-prog/hermes-agent-iot/releases/tag/iot-v1.0.1)，tag 指向 merge commit `74a348b0552574a44c4cd98f6b6e193a1d7dfd9e`（PR #84，含 PR #82 的 gateway 修復與 PR #83 的文件）。
-- [PyPI wheel 與正式 SHA-256](https://pypi.org/project/hermes-agent-iot/1.0.1/#files)：`hermes_agent_iot-1.0.1-py3-none-any.whl`（18,495,464 bytes），`fb4ce03d390b740d70cc03b521a30bb7a5d3bbc4fcbe89efb095b5f9060863a6`，上傳 `2026-12-14T03:28:48.719416Z`；[發布與驗收紀錄](docs/release-v1.0.1.md)。
-- tag CI（run 49205081038）通過 release-focused 測試、wheel sanitize、`twine check --strict` 與 clean-wheel smoke 後才經受保護的 `pypi` environment 發布；PR 矩陣 16k+ 測試全綠（1 個已知 TTL flake 重跑即綠）。
-- **`1.0.1` 已做 Pi 2B 實機驗收**：在 `1.0.0` 的測試 venv 上升級後**完整移除 `aiohttp`** 再跑，one-shot `21–29 s`、工具回合 `55 s`，不需任何額外套件。`1.0.0` 曾需要手動 `pip install aiohttp==3.14.5`，此版已不需要。
-- 內容：PR #82（`gateway/cron_fire.py` 不再在開機路徑 eager import `aiohttp`）＋ PR #83（1.0.0 實機紀錄、piwheels 依賴表更正）＋ 版本 bump。依賴 pin 未變，`requirements/pi2/*.lock` 未動。
-- 承接 `1.0.0` 的本體：upstream `v1.0.0`（Olympus，4,716 commits、83 個衝突；`toolsets.py` → `tools/toolsets.py`、`tools/environments/local.py` → `terminal_backends/local.py` 的模組搬移、`qqbot` 平台移除、plugin catalog 取上游後重新驗證）＋ 把 CI 對映到本 repo 的 hosted runner（worker 數、per-file 測試隔離、Blacksmith → hosted、E2E lane opt-in）＋ 保留 fork 的 Pi 2 local-llama 與 `agent.minimum_tool_context_length` 的 compression 地板，詳見 [1.0.0 發布紀錄](docs/release-v1.0.0.md)。
-- **Pi 2 profile 不含 desktop**：upstream v1.0.0 是 desktop 版本，本 fork 的 Pi 2 安裝沒有 `apps/desktop`／web bundle／JS 工具鏈；upstream 的 `engines.node >=26` 也沒有 `linux-armv7l` 建置（v22 才有）。Python 路徑不受影響，`requires-python` 與 upstream 同為 `>=3.11,<3.15`。
+- Package／tag：`hermes-agent-iot 1.0.6`／[`iot-v1.0.6`](https://github.com/matttest0080-prog/hermes-agent-iot/releases/tag/iot-v1.0.6)，tag 指向 merge commit `a6580e43b3`（PR #96，建在上游同步 PR #95 的 merge `5ac770bbe3` 之上）。
+- [PyPI wheel 與正式 SHA-256](https://pypi.org/project/hermes-agent-iot/1.0.6/#files)：`hermes_agent_iot-1.0.6-py3-none-any.whl`（19,390,668 bytes），`ef6ca1227d2a841d302fb0bafae45a28c864e0a8cd037de779dc10f3ca3d8428`，上傳 `2026-12-18T03:29:03.133769Z`；[發布與驗收紀錄](docs/release-v1.0.6.md)。
+- 內容：**PR #95** 把 fork 從 upstream `v1.0.0` 同步到 **`v1.0.6`**（5,546 個 upstream commits；包含 `GHSA-jhq9-2fj9-wjvq`／`CVE-2026-153026` 的 dashboard git-review 修復、plugin-catalog 更新、workflow 與 `uv.lock`／`pnpm-lock.yaml`／`requirements/pi2/*.lock` 重生）＋ **PR #96** bump 1.0.6 並修掉 Pi 2 的 `armv7l` 回歸：upstream v1.0.6 的 `_user_tools_first()` 會呼叫 `pm.user_facing.user_facing_path()` → `pm.store.current_target()`，在 armv7l 拋 `RuntimeError: unsupported architecture: armv7l`；現在會 catch 並保留原 PATH。
+- **`1.0.6` 已用正式 PyPI wheel 做 Pi 2B 實機驗收**：從 1.0.1 的驗收 venv 原地升級（wheel SHA-256 與 PyPI 一致），`pip check` 乾淨、`aiohttp` 未安裝；one-shot `PI2-1.0.6-OK` 首輪 139 s（bytecode 編譯）／第二輪 47 s；terminal tool `uname -m` **1.6 s**，回覆 `V106-TOOLS armv7l`（45 s）。先前版本紀錄見 [1.0.1 發布紀錄](docs/release-v1.0.1.md) 與 [1.0.0 發布紀錄](docs/release-v1.0.0.md)。
+- **Pi 2 profile 不含 desktop**：upstream v1.0.6 的桌面／JS 工具鏈不在 Pi 2 Python 安裝路徑內；upstream 的 `engines.node >=26` 也沒有 `linux-armv7l` 建置（v22 才有）。Python 路徑不受影響，`requires-python` 與 upstream 同為 `>=3.11,<3.15`。
 - 升級建議使用**全新 venv**，保留舊環境與服務供回復。`pip install --upgrade` 不一定移除舊 orphan `browser-harness`，混裝會造成 Pillow 要求衝突或同名模組互相覆寫。
 
 ### 歷史已發布驗證：`0.22.5.post3`
 
-以下驗收只對應 `0.22.5.post3`，不是目前版本 `1.0.1`：
+以下驗收只對應 `0.22.5.post3`，不是目前版本 `1.0.6`：
 
 - [PyPI 版本與正式檔案雜湊](https://pypi.org/project/hermes-agent-iot/0.22.5.post3/#files)／[GitHub release](https://github.com/matttest0080-prog/hermes-agent-iot/releases/tag/iot-v0.22.5.post3)。Wheel SHA-256：`46ae064a902296cb744a16ead141cf4707456b38b8a93d98f510da07b738422a`；[舊版發布與驗收範圍](docs/release-v0.22.5.post3.md)。
 - Pi 2B Rev 1.1（ARMv7、921 MiB RAM、Python 3.13.5）實測：該版正式 wheel 完成五 profiles hash dry-run、minimal 安裝與 `pip check`、10 項 smoke、12 項 SQLite deadline／逐 byte 回滾控制，整體 exit 0，installed bytes 匹配該版 PyPI wheel。**實際只安裝 minimal**；localhost fixture 不是實際模型、MQTT／HA／GPIO／CDP 或長期負載驗收，未修改既有服務。
