@@ -27,6 +27,9 @@ NEVER prints secret values — only lengths, scope, expiry, and HTTP status.
 """
 import json, os, sys, time, argparse, urllib.request, urllib.error, urllib.parse
 
+import tempfile
+from pathlib import Path
+
 UA = "python-httpx/0.27"  # CF blocks default urllib UA on many providers
 
 
@@ -158,12 +161,18 @@ def main():
                         "expires_at": time.time() + float(j.get("expires_in", 3600))})
             if j.get("refresh_token"):
                 new["refresh_token"] = j["refresh_token"]
-            tmp = tpath + ".tmp"
-            # This file IS the OAuth token store: create it 0600, never world-readable first.
-            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-            with os.fdopen(fd, "w", encoding="utf-8") as handle:
-                handle.write(json.dumps(new, indent=2))
-            os.replace(tmp, tpath)
+            # This is the credential store: create the staging file at 0600 before writing.
+            tmp = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=tdir, delete=False)
+            try:
+                with tmp:
+                    # A restrictive umask can remove owner access even from a private file.
+                    if hasattr(os, "fchmod"):
+                        os.fchmod(tmp.fileno(), 0o600)
+                    json.dump(new, tmp, indent=2)
+                os.replace(tmp.name, tpath)
+            except BaseException:
+                Path(tmp.name).unlink(missing_ok=True)
+                raise
             print(f"     wrote {tpath} (0600). NOW RESTART the gateway to clear the breaker.")
         print("BRANCH=REFRESH_FIXED  -> refreshed token works. Persist (--write) + restart gateway.")
         return

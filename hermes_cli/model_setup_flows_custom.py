@@ -82,7 +82,7 @@ def _pick_detected_model(detected_models: list, default_model: str = "") -> str:
         print(f"  Detected model: {detected_models[0]}")
         if input("  Use this model? [Y/n]: ").strip().lower() in {"", "y", "yes"}:
             return detected_models[0]
-        return line_input(manual).strip()
+        return line_input(manual).strip() or default_model
     if len(detected_models) > 1:
         print("  Available models:")
         for i, m in enumerate(detected_models, 1):
@@ -144,15 +144,12 @@ def _model_flow_custom(config, *, preset=None):
     print("Custom OpenAI-compatible endpoint configuration:")
     if current_url:
         print(f"  Current URL: {current_url}")
-    from agent.redact import mask_secret
-
-    if current_key:
-        print(f"  Current key: {mask_secret(current_key)}")
     print()
 
     try:
         base_url = line_input(f"API base URL [{current_url or 'e.g. https://api.example.com/v1'}]: ").strip()
-        api_key = masked_secret_prompt(f"API key [{mask_secret(current_key) if current_key else 'optional'}]: ").strip()
+        key_hint = "saved" if current_key else "optional"
+        api_key = masked_secret_prompt(f"API key [{key_hint}]: ").strip()
     except (KeyboardInterrupt, EOFError):
         print("\nCancelled.")
         return

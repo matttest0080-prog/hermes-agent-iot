@@ -755,10 +755,8 @@ def _prompt_api_key(pconfig, existing_key: str, provider_id: str = "", existing_
 
     # Already configured — offer K / R / C
     from hermes_cli.env_loader import format_secret_source_suffix
-    from agent.redact import mask_secret
-
     source_suffix = format_secret_source_suffix(key_env) if key_env else ""
-    print(f"  {pconfig.name} API key: {mask_secret(existing_key)} ✓{source_suffix}")
+    print(f"  {pconfig.name} API key: configured ✓{source_suffix}")
     if not key_env:
         # Nothing we can rewrite; just acknowledge and move on.
         print()
@@ -786,9 +784,7 @@ def _prompt_api_key(pconfig, existing_key: str, provider_id: str = "", existing_
 
 def _infer_stepfun_region(base_url: str) -> str:
     """Infer the current StepFun region from the configured endpoint."""
-    from utils import base_url_hostname
-
-    return "china" if base_url_hostname(base_url or "") == "api.stepfun.com" else "international"
+    return "china" if "api.stepfun.com" in (base_url or "").strip().lower() else "international"
 
 
 def _stepfun_base_url_for_region(region: str) -> str:
@@ -998,7 +994,6 @@ def _build_provider_picker_rows(config: dict, active: str, provider_labels: dict
         _add("llamacpp", "Local models (run open models on this machine — no account or API key)", [],
              active == "llamacpp")
     ordered.append(("custom", "Custom endpoint (enter URL manually)", []))
-    ordered.append(("local-llama", "Local AI (llama.cpp / llama-server)", []))
     if isinstance(config.get("custom_providers"), list) and config.get("custom_providers"):
         ordered.append(("remove-custom", "Remove a saved custom provider", []))
     ordered.append(("reasoning", "Reasoning effort for the current model...", []))

@@ -175,6 +175,11 @@ overrides:
   # 11.0.1 is the first release that fixes the advisory; keep the >=11 band there.
   'minimatch@>=11': 11.0.10
   '@electron/osx-sign>isbinaryfile': 5.0.7
+  # GHSA-rfgr-cjwv-66j6: remove when electron-builder drops ~7.7.3 (upstream #10757).
+  'app-builder-lib>semver@~7.7.3': 7.8.6
+  'electron-updater>semver@~7.7.3': 7.8.6
+  glob@^10: 14.0.6
+  glob@^13: 14.0.6
   lodash: 4.18.1
   yauzl: '^3.3.1'
   protobufjs: '^8.7.1'

@@ -56,10 +56,9 @@ def _model_flow_bedrock_api_key(config, region, current_model=""):
     bedrock_pconfig = ProviderConfig(id="bedrock", name="Bedrock", auth_type="api_key", api_key_env_vars=("AWS_BEARER_TOKEN_BEDROCK",))
     existing_key, existing_source = _resolve_api_key_provider_secret("bedrock", bedrock_pconfig)
     if existing_key:
-        from agent.redact import mask_secret
         from hermes_cli.env_loader import format_secret_source_suffix
         source_suffix = format_secret_source_suffix(existing_source or "AWS_BEARER_TOKEN_BEDROCK")
-        print(f"  Bedrock API Key: {mask_secret(existing_key, head=8, tail=4, floor=8)} ✓{source_suffix}")
+        print(f"  Bedrock API Key: configured ✓{source_suffix}")
     else:
         _say(f"  Endpoint: {mantle_base_url}", "")
         api_key = _ask("  Bedrock API Key: ", secret=True, cancel_msg="")
