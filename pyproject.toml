@@ -288,9 +288,9 @@ kittentts = [
 piper = [
   "piper-tts==1.8.0; sys_platform != 'android' and platform_machine != 'armv7l' and (platform_machine != 'ARM64' or sys_platform != 'win32') and (platform_machine != 'x86_64' or sys_platform != 'darwin')",
 ]
-modal = ["modal==1.6.2", "cbor2==5.9.0; platform_machine == 'armv7l'"]
+modal = ["modal==1.6.2"]  # fork: match upstream v1.0.6; the armv7l cbor2 pin conflicted with [vercel] and is not used by any Pi2 profile
 daytona = ["daytona==0.225.0"]
-vercel = ["vercel==0.12.0"]
+vercel = ["vercel==0.7.2"]
 messaging = [
   "python-telegram-bot[webhooks]==22.8",
   # fork: keep the voice stack out of the extra. discord.py[voice] would pull its
@@ -352,7 +352,7 @@ voice = [
   "faster-whisper==1.2.1; sys_platform != 'android' and platform_machine != 'armv7l' and (platform_machine != 'ARM64' or sys_platform != 'win32') and (platform_machine != 'x86_64' or platform_system != 'Darwin')",
   # faster-whisper 1.2.1 passes metadata_errors to av.open(), a kwarg PyAV 19
   # removed; upstream's fix is unreleased and it declares only av>=11.
-  "av==18.1.0; sys_platform != 'android' and platform_machine != 'armv7l' and (platform_machine != 'ARM64' or sys_platform != 'win32') and (platform_machine != 'x86_64' or platform_system != 'Darwin')",
+  "av==18.1.1; sys_platform != 'android' and platform_machine != 'armv7l' and (platform_machine != 'ARM64' or sys_platform != 'win32') and (platform_machine != 'x86_64' or platform_system != 'Darwin')",
   "sounddevice==0.5.6",
   "numpy==2.5.4",
 ]
@@ -388,7 +388,7 @@ stt-whisper = [
   "faster-whisper==1.2.1; sys_platform != 'android' and platform_machine != 'armv7l' and (platform_machine != 'ARM64' or sys_platform != 'win32') and (platform_machine != 'x86_64' or platform_system != 'Darwin')",
   # faster-whisper 1.2.1 passes metadata_errors to av.open(), a kwarg PyAV 19
   # removed; upstream's fix is unreleased and it declares only av>=11.
-  "av==18.1.0; sys_platform != 'android' and platform_machine != 'armv7l' and (platform_machine != 'ARM64' or sys_platform != 'win32') and (platform_machine != 'x86_64' or platform_system != 'Darwin')",
+  "av==18.1.1; sys_platform != 'android' and platform_machine != 'armv7l' and (platform_machine != 'ARM64' or sys_platform != 'win32') and (platform_machine != 'x86_64' or platform_system != 'Darwin')",
 ]
 audio-io = ["sounddevice==0.5.6", "numpy==2.5.4"]
 # WeChat voice decode (speech/transcription/transcriber.py self-heal path).
@@ -617,6 +617,7 @@ full = ["hermes-agent-iot[all]==1.0.1"]
 # Build and test tooling never ships in runtime payloads.
 dev = [
   "debugpy==1.8.22",
+  "hypothesis==6.170.29",
   "pytest==9.1.1",
   "pytest-asyncio==1.4.0",
   "mcp==2.3.0",
@@ -718,12 +719,6 @@ default-groups = []
 # covers 3.14 only. Without this the lock must resolve every supported version,
 # where extras that only ever coexist on 3.14 (kittentts vs neutts) conflict.
 environments = ["python_version >= '3.14'"]
-conflicts = [
-  # Vercel requires cbor2>=6 while the ARMv7 Modal compatibility path
-  # intentionally pins cbor2 5.9.0. They are separate lazy capabilities and
-  # must not be resolved into one environment as simultaneous extras.
-  [{ extra = "modal" }, { extra = "vercel" }],
-]
 override-dependencies = [
   # Fork: transitive security pins, reverted by any `uv lock` that does not carry them
   # (observed 2026-12-09 during the v1.0.0 sync). GHSA-3qgw-g8j9-rcg4 (semver ReDoS),
@@ -853,6 +848,7 @@ google-cloud-pubsub = false
 hermes-agent-iot = false
 hindsight-client = false
 honcho-ai = false
+hypothesis = false  # fork: upstream dev test pin; exact-pinned, exempt from the 14-day gate
 httplib2 = false
 httpcore2 = false
 httpx = false
@@ -963,6 +959,8 @@ include = [
   "hermes_platform.*",
   "hermes_agent",
   "hermes_agent.*",
+  "hermes_secret_port",
+  "hermes_secret_port.*",
   "pm",
   "pm.*",
   "persistence",
@@ -995,6 +993,7 @@ hermes_cli = [
   # them at runtime.
   "resources/profiles/*.yaml",
   "process_supervisor.sh",
+  "assets/**/*",
 ]
 # gateway/assets/ ships status_phrases.yaml and the Telegram BotFather
 # screenshot. Without this, sealed venvs (uv2nix) silently lose both —
@@ -1031,6 +1030,9 @@ markers = [
 ]
 # integration tests take way too long to run in the normal CI environments
 addopts = "-m 'not integration and not live'"
+# A test stuck this long prints every thread's stack: the runner's batch/file timeout
+# SIGKILLs a hang later with no trace of where it was blocked.
+faulthandler_timeout = 240
 
 [tool.ty.environment]
 python-version = "3.13"

@@ -42,15 +42,15 @@ def test_distribution_version_scripts_and_aggregate_extras():
     dev_group = metadata()["dependency-groups"]["dev"]
     assert "pytest==9.1.1" in dev_group
     assert {"build==1.3.0", "twine==6.2.0"} <= set(dev_group)
-    assert extras["vercel"] == ["vercel==0.12.0"]
+    assert extras["vercel"] == ["vercel==0.7.2"]
     # Upstream retired tools.lazy_deps for production code (pm.ensure_import is the only
     # lazy-install surface), so the vercel pin is asserted where it now lives: the extra itself.
     assert metadata()["tool"]["uv"]["exclude-newer-package"]["vercel"] is False
     for profile in ("minimal", "iot", "rag"):
         assert "vercel" not in " ".join(extras[profile]).lower()
-    assert {item["extra"] for group in metadata()["tool"]["uv"]["conflicts"] for item in group} >= {
-        "modal", "vercel"
-    }
+    # v1.0.6: upstream bumped vercel/downgraded it to 0.7.2 and the fork dropped its
+    # armv7l cbor2 pin, so modal + vercel resolve together and no conflict block is needed.
+    assert "conflicts" not in metadata()["tool"]["uv"]
     all_specs = [s for values in extras.values() for s in values]
     assert not any("hermes-agent[" in spec for spec in all_specs)
 

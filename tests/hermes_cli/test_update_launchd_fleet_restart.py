@@ -306,6 +306,11 @@ def _fleet(monkeypatch, tmp_path, *, current, labels, located,
     monkeypatch.setattr(
         gw, "wait_for_launchd_gateway_supervision", fake_verify_current
     )
+    # Fake PIDs (100, 200, 300) can collide with real processes on the runner;
+    # without a matching start time they are not "still draining" gateways and
+    # must fall through to the kickstart these routing tests assert on.
+    import hermes_cli.update_cmd_fleet as update_fleet
+    monkeypatch.setattr(update_fleet, "_signalled_identity", lambda _pid: None)
     return rec
 
 

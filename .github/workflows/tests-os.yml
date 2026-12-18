@@ -111,7 +111,11 @@ jobs:
           - name: Windows-only tests
             runner: windows-latest
             marker: windows
-            workers: '16'
+            # fork: GitHub-hosted windows-latest has 4 vCPU, not the 16 the
+            # 16-worker figure above was measured on. 16 workers starved the
+            # new v1.0.6 bundle-migration suite past its 300s per-file timeout.
+            workers: '6'
+            timeout: 45
     steps:
       # macOS has no Blacksmith git mirror (Linux and Windows do), so a plain checkout
       # downloads the whole depth-1 tree from GitHub: 12-80 s, ~20 s typical. Seeding
