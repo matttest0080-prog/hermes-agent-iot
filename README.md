@@ -364,4 +364,4 @@ Hermes Agent IoT is derived from [NousResearch/hermes-agent](https://github.com/
 
 **Forks & third-party credentials:** Open-source forks and redistributions of Hermes Agent need their own Google Cloud OAuth client and must not reuse Nous Research's Client ID. A fork's own client will not get Connect with Gemini access unless Google approves it.
 
-Upstream Hermes Agent is built by [Nous Research](https://nousresearch.com); Hermes Agent IoT is an independent fork.
+Upstream Hermes Agent is built by [Nous Research](https://nousresearch.com); Hermes Agent IoT is an independent fork maintained by [matttest0080-prog](https://github.com/matttest0080-prog).
