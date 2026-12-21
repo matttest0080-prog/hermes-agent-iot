@@ -52,11 +52,11 @@ with a packaged default config; the latter isolate running Hermes instances.
 
 PyPI users install exactly one public extra into a virtual environment, then
 apply its config without invoking pip. The current published PyPI release is
-[`1.0.6`](https://pypi.org/project/hermes-agent-iot/1.0.6/); see the [1.0.6 release record](docs/release-v1.0.6.md), [1.0.1 release record](docs/release-v1.0.1.md) and [1.0.0 release record](docs/release-v1.0.0.md).
+[`1.0.7`](https://pypi.org/project/hermes-agent-iot/1.0.7/); see the [1.0.7 release record](docs/release-v1.0.7.md), [1.0.6 release record](docs/release-v1.0.6.md), [1.0.1 release record](docs/release-v1.0.1.md) and [1.0.0 release record](docs/release-v1.0.0.md).
 
-`1.0.6` names upstream `v1.0.6`. **This profile ships no desktop**: a Pi 2 install is the Python package only — no `apps/desktop`, no web bundle, no JS toolchain. Upstream's `engines.node >=26` also has no `linux-armv7l` build (Node 22 does), so nothing here depends on it. The Python path is unchanged and `requires-python` matches upstream (`>=3.11,<3.15`).
+`1.0.7` names upstream `v1.0.7`. **This profile ships no desktop**: a Pi 2 install is the Python package only — no `apps/desktop`, no web bundle, no JS toolchain. Upstream's `engines.node >=26` also has no `linux-armv7l` build (Node 22 does), so nothing here depends on it. The Python path is unchanged and `requires-python` matches upstream (`>=3.11,<3.15`).
 
-`1.0.6` syncs upstream `v1.0.0` → `v1.0.6` and keeps the 1.0.1 aiohttp boot fix: the gateway no longer imports `aiohttp` while starting its control socket, so a Python 3.13 `[minimal]` install boots with no extra package. It also fixes the armv7l terminal regression in upstream v1.0.6: `_user_tools_first()` now catches `pm.store.current_target()`'s `RuntimeError: unsupported architecture: armv7l` and keeps the user PATH unchanged. Earlier source and wheel-candidate tests below record their exact versions and scope.
+`1.0.7` syncs upstream `v1.0.6` → `v1.0.7` and keeps the 1.0.1 aiohttp boot fix and the v1.0.6 armv7l PATH fallback: the gateway no longer imports `aiohttp` while starting its control socket, `_user_tools_first()` catches `pm.store.current_target()`'s `RuntimeError: unsupported architecture: armv7l`, and the local-llama setup preset remains available. Earlier source and wheel-candidate tests below record their exact versions and scope.
 
 ```bash
 python3 --version  # must be >=3.11,<3.15
@@ -64,7 +64,7 @@ python3 -m venv ~/.venvs/hermes-iot
 source ~/.venvs/hermes-iot/bin/activate
 
 python -m pip install --upgrade pip
-python -m pip install 'hermes-agent-iot[minimal]==1.0.6'
+python -m pip install 'hermes-agent-iot[minimal]==1.0.7'
 hermes-iot setup --profile minimal
 hermes-iot profile show
 python -m pip check
@@ -94,7 +94,24 @@ not silently download missing skills, MCP catalogs, locale files, Dashboard, or
 TUI assets. Use the `pi2-lite` source installer for catalog browsing/install,
 localized UI, Dashboard/TUI operation, or frontend/source development.
 
-### Released-wheel hardware validation: `1.0.6`
+### Released-wheel hardware validation: `1.0.7`
+
+On 2026-12-21 the published 1.0.7 wheel
+(`hermes_agent_iot-1.0.7-py3-none-any.whl`, 19,482,608 bytes, SHA-256
+`7c402a74c40a08971580225f4a152d05e3c2293d5b63cd4635181442aac8735d`) was
+downloaded from PyPI on the same physical Raspberry Pi 2 Model B Rev. 1.1
+(`armv7l`, 32-bit, 921 MiB RAM, Raspbian 13 trixie, Python 3.13.5), verified
+against the PyPI hash, and force-reinstalled into the 1.0.6 validation venv:
+
+- Install over 1.0.6 took **4m 47s**; `hermes --version` reported
+  `Hermes Agent v1.0.7 (2026.11.9)`; `pip check` was clean and `aiohttp` was
+  absent.
+- One-shot remote-model turns returned `PI2-1.0.7-OK` in **150 s** (first run,
+  bytecode compilation) and `PI2-1.0.7-OK-2` in **45 s**.
+- A tool-calling turn ran `uname -m` through the terminal tool in **1.7 s**
+  and answered `V107-TOOLS armv7l` in **48 s**.
+
+### Previous released-wheel hardware validation: `1.0.6`
 
 On 2026-12-18 the published 1.0.6 wheel
 (`hermes_agent_iot-1.0.6-py3-none-any.whl`, 19,390,668 bytes, SHA-256
