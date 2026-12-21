@@ -126,7 +126,7 @@ hermes-iot setup --profile iot
 
 ## 已发布版本与历史 Pi 2 硬件验证
 
-当前公开 PyPI 版本为 [`1.0.7`](https://pypi.org/project/hermes-agent-iot/1.0.7/)（= upstream `v1.0.7` 同步加 fork 修补，保留 Pi 2 `armv7l` terminal PATH 与本地 llama preset 修复），[GitHub Release](https://github.com/matttest0080-prog/hermes-agent-iot/releases/tag/iot-v1.0.7)，详见[1.0.7 发布记录](docs/release-v1.0.7.md)。`1.0.7` 已用正式 PyPI wheel 在 Raspberry Pi 2B 实机验收（`pip check` 干净、无需额外安装 aiohttp、terminal tool 的 `uname -m` 经 1.7 s 得到 `armv7l`）。以下是 `0.22.2.post1` 的历史硬件记录，不代表当前 PyPI 版本：
+当前公开 PyPI 版本为 [`1.0.7`](https://pypi.org/project/hermes-agent-iot/1.0.7/)（= upstream `v1.0.7` 同步加 fork 修补，保留 Pi 2 `armv7l` terminal PATH 与本地 llama preset 支持），[GitHub Release](https://github.com/matttest0080-prog/hermes-agent-iot/releases/tag/iot-v1.0.7)，详见[1.0.7 发布记录](docs/release-v1.0.7.md)。`1.0.7` 已用正式 PyPI wheel 在 Raspberry Pi 2B 实机验收（`pip check` 干净、无需额外安装 aiohttp、terminal tool 的 `uname -m` 经 1.7 s 得到 `armv7l`）。以下是 `0.22.2.post1` 的历史硬件记录，不代表当前 PyPI 版本：
 
 - PyPI: [`hermes-agent-iot 0.22.2.post1`](https://pypi.org/project/hermes-agent-iot/0.22.2.post1/)
 - Tag: `iot-v0.22.2.post1`

@@ -15,7 +15,7 @@
 
 Hermes Agent IoT is an IoT/robotics-focused fork of [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent). The maintained `pi2-lite` branch focuses on constrained Raspberry Pi and edge deployments while preserving the upstream Hermes Agent runtime and ecosystem.
 
-> **版本與升級注意事項：** [`1.0.7` 已正式發布 PyPI](https://pypi.org/project/hermes-agent-iot/1.0.7/)（= upstream `v1.0.7` 同步＋fork 修補，保留 Pi 2 `armv7l` terminal PATH 與本地 llama preset 修復），release tag 為 [`iot-v1.0.7`](https://github.com/matttest0080-prog/hermes-agent-iot/releases/tag/iot-v1.0.7)；[正式產物與驗收紀錄](docs/release-v1.0.7.md)列出 tag CI、wheel 雜湊與 Pi 2 實機驗收結果。此 fork 保留獨立 `browser-harness-hermes-compat` 與 Pillow 13 修補。升級建議使用**全新 venv**，不要混裝官方／獨立 browser distributions；見 [相容性與遷移說明](docs/browser-harness-compat.md)。
+> **版本與升級注意事項：** [`1.0.7` 已正式發布 PyPI](https://pypi.org/project/hermes-agent-iot/1.0.7/)（= upstream `v1.0.7` 同步＋fork 修補，保留 Pi 2 `armv7l` terminal PATH 與本地 llama preset 支援），release tag 為 [`iot-v1.0.7`](https://github.com/matttest0080-prog/hermes-agent-iot/releases/tag/iot-v1.0.7)；[正式產物與驗收紀錄](docs/release-v1.0.7.md)列出 tag CI、wheel 雜湊與 Pi 2 實機驗收結果。此 fork 保留獨立 `browser-harness-hermes-compat` 與 Pillow 13 修補。升級建議使用**全新 venv**，不要混裝官方／獨立 browser distributions；見 [相容性與遷移說明](docs/browser-harness-compat.md)。
 
 ## 相關影片
 
