@@ -320,6 +320,28 @@ bash setup-pi2-minimal.sh --profile minimal
 source ~/.hermes-venv/bin/activate
 ```
 
+### Choose the update method by install type
+
+- **`hermes-iot` is not an updater.** It only has `setup` and `profile show`;
+  `hermes-iot update` fails with `invalid choice: 'update'`.
+- **Source checkout (git clone):** use `hermes update` (or the manual git
+  sequence below), then rerun the profile installer.
+- **PyPI wheel (`pip install hermes-agent-iot[...]`):** there is no `.git`
+  checkout, so `hermes update` reports `Not a git repository — cannot check for
+  updates.` Upgrade with pip instead:
+
+```bash
+source ~/.hermes-venv/bin/activate
+python -m pip install --upgrade 'hermes-agent-iot[minimal]'
+python -m pip check
+hermes --version
+```
+
+Replace `minimal` with the installed profile (`iot`, `rag`, or `full`). A fresh
+venv is recommended when changing versions.
+
+### Source checkout updates
+
 Preview an update with the branch explicitly selected:
 
 ```bash

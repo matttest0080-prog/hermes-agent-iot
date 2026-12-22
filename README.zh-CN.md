@@ -147,7 +147,24 @@ hermes-iot setup --profile iot
 
 2026-11-16，在实体 Pi 2 Model B Rev 1.1（`armv7l`、921 MiB、Raspbian 13 Trixie、Python 3.13.5）测试了由 commit `22678bc6d5175d0e8a59853ef2f4e940c3abb8ba` 构建并经过 sanitizer 的本地候选 wheel（SHA-256：`a54c171f419ee41c5215d0a2be9dcbcdf9a9cc6e50891cfe5f6ab7f153dac33a`）。使用 `requirements/pi2/minimal.lock` 哈希安装依赖，再以 `--no-deps` 安装候选 wheel；版号、`pip check`、隔离 `minimal` profile 设置、核心 CLI 导入和 `hermes --help` 均通过。测试使用独立 venv／`HERMES_HOME`。该候选 wheel 不是最终 PyPI 产物；已发布 wheel SHA-256 为 `ad2516e3b3eddc39e04bc7324a317be6f4f8520c8313140850520079b8729df9`，通过 tag CI clean-wheel smoke，但未在 Pi 2 安装。没有调用模型或启动 gateway。详见 [Pi 2 实机验收记录](README_PI2.md#pre-release-wheel-candidate-hardware-test-0231-2026-11-16) 与[正式发布记录](docs/release-v0.23.1.md)。
 
-## 更新 Pi2 源码安装
+## 更新 Pi2 安装
+
+更新方式取决于安装类型：
+
+- **`hermes-iot` 没有 `update` 子命令**：只支持 `hermes-iot setup --profile ...` 和 `hermes-iot profile show`；执行 `hermes-iot update` 会报 `invalid choice: 'update'`。
+- **源码安装（git clone）**：使用 `hermes update --check --branch pi2-lite` 预览，`hermes update --branch pi2-lite --backup` 更新，然后重跑 profile 安装器。
+- **PyPI wheel 安装**：没有 `.git` checkout，`hermes update` 会报 `Not a git repository — cannot check for updates.`；请在虚拟环境内用 pip 升级：
+
+```bash
+source ~/.hermes-venv/bin/activate
+python -m pip install --upgrade 'hermes-agent-iot[minimal]'
+python -m pip check
+hermes --version
+```
+
+将 `minimal` 替换为已安装的 profile（`iot`、`rag` 或 `full`）；切换版本时仍建议使用全新 venv。
+
+### 源码安装更新
 
 始终将更新固定到 `pi2-lite` 分支：
 
