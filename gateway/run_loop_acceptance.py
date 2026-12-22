@@ -64,5 +64,5 @@ async def loop_tick_is_current(runner: Any, event: Any, session_id: str) -> bool
     if await runner._run_in_executor_with_context(owned):
         return True
     if not paused:
-        logger.info("Dropping a /loop tick whose loop was stopped or replaced before it ran (%s)", tick)
+        logger.info("Dropping a /loop tick whose loop was stopped or replaced before it ran")
     return False
