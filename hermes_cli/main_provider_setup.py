@@ -784,7 +784,14 @@ def _prompt_api_key(pconfig, existing_key: str, provider_id: str = "", existing_
 
 def _infer_stepfun_region(base_url: str) -> str:
     """Infer the current StepFun region from the configured endpoint."""
-    return "china" if "api.stepfun.com" in (base_url or "").strip().lower() else "international"
+    from urllib.parse import urlsplit
+
+    raw = (base_url or "").strip()
+    try:
+        host = (urlsplit(raw if "://" in raw else f"//{raw}").hostname or "").lower().rstrip(".")
+    except ValueError:
+        return "international"
+    return "china" if host == "api.stepfun.com" or host.endswith(".api.stepfun.com") else "international"
 
 
 def _stepfun_base_url_for_region(region: str) -> str:

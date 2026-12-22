@@ -76,7 +76,7 @@ def model_reads_video(model: Any) -> bool:
 
 
 def video_id_for(path: str) -> str:
-    return "v-" + hashlib.sha1(path.encode("utf-8", "replace"), usedforsecurity=False).hexdigest()[:10]
+    return "v-" + hashlib.sha256(path.encode("utf-8", "replace")).hexdigest()[:10]
 
 
 def _group_path(text: str) -> Optional[str]:
