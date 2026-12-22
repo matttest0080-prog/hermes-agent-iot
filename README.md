@@ -289,9 +289,40 @@ This fork may intentionally lag upstream `main` while dependency changes, IoT pa
 
 The `minimal` wheel baseline was clean-installed from public PyPI on physical Raspberry Pi 2 hardware on 2026-10-20: `pip check` clean, `hermes --version` = 0.22.2.post1, wheel SHA-256 matched, and a one-shot agent turn returned `PI2-OK` in 81.6 s using a remote model over SSH. That verifies the Pi 2 client/runtime path, not local inference on the Pi. Heavier optional extras require hardware appropriate to their dependency set.
 
-## Updating a Pi2 Source Installation
+## Updating a Pi2 Installation
 
-Always keep updates pinned to the `pi2-lite` branch:
+Update method depends on how Hermes Agent IoT was installed.
+
+### `hermes-iot` has no `update` command
+
+`hermes-iot` only supports `setup` and `profile show`:
+
+```text
+hermes-iot setup --profile <minimal|iot|rag|full|dev>
+hermes-iot profile show
+```
+
+`hermes-iot update` fails with `invalid choice: 'update'`. Use `hermes update`
+for a source checkout, or `pip install --upgrade` for a PyPI wheel install.
+
+### Source checkout (git clone)
+
+Always keep updates pinned to the `pi2-lite` branch. Preview and update with
+the Hermes updater, then rerun the original profile installer:
+
+```bash
+cd ~/hermes-agent-iot
+source ~/.hermes-venv/bin/activate
+
+# Preview only
+hermes update --check --branch pi2-lite
+
+# Apply update, then restore the Pi2 profile dependency set
+hermes update --branch pi2-lite --backup
+bash setup-pi2-minimal.sh --profile minimal
+```
+
+Or update the checkout manually:
 
 ```bash
 cd ~/hermes-agent-iot
@@ -305,10 +336,28 @@ git merge --ff-only origin/pi2-lite
 bash setup-pi2-minimal.sh --profile minimal
 ```
 
-Replace `minimal` with the profile originally installed. In IoT release 0.20.4
-and later, a bare `hermes update` detects the `hermes-agent-iot` distribution
-and defaults to `pi2-lite`; an explicit `--branch pi2-lite` remains useful in
-automation for auditability. Rerun the profile installer after a source update.
+Replace `minimal` with the profile originally installed (`iot`, `rag`, `full`,
+or `dev`). In IoT release 0.20.4 and later, a bare `hermes update` detects the
+`hermes-agent-iot` distribution and defaults to `pi2-lite`; an explicit
+`--branch pi2-lite` remains useful in automation for auditability. Rerun the
+profile installer after a source update.
+
+### PyPI wheel install (`pip install hermes-agent-iot[...]`)
+
+A PyPI wheel install has no `.git` checkout, so `hermes update` is not usable
+(`✗ Not a git repository — cannot check for updates.`). Upgrade with pip
+instead, inside the same virtual environment:
+
+```bash
+source ~/.hermes-venv/bin/activate
+python -m pip install --upgrade 'hermes-agent-iot[minimal]'
+python -m pip check
+hermes --version
+```
+
+Replace `minimal` with the installed profile (`iot`, `rag`, or `full`). A fresh
+venv is still recommended when switching versions to avoid mixing old and new
+`browser-harness` / Pillow packages.
 
 ## Roadmap
 

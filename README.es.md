@@ -147,7 +147,24 @@ En una Raspberry Pi 2 Model B Rev 1.1 física (`armv7l`, 921 MiB, Raspbian 13 Tr
 
 El 2026-11-16 se instaló en una Raspberry Pi 2 Model B Rev 1.1 física (`armv7l`, 921 MiB, Raspbian 13 Trixie, Python 3.13.5) el wheel candidato local saneado, construido desde el commit `22678bc6d5175d0e8a59853ef2f4e940c3abb8ba` (SHA-256: `a54c171f419ee41c5215d0a2be9dcbcdf9a9cc6e50891cfe5f6ab7f153dac33a`). Las dependencias `minimal` se instalaron con hashes desde `requirements/pi2/minimal.lock`, y el candidato con `--no-deps`; pasaron la versión, `pip check`, la configuración del perfil `minimal` aislado, las importaciones principales del CLI y `hermes --help`. Se usaron un venv y `HERMES_HOME` independientes. No es el wheel final de PyPI (SHA-256 `ad2516e3b3eddc39e04bc7324a317be6f4f8520c8313140850520079b8729df9`), que sí pasó el clean-wheel smoke de tag CI, pero no se instaló en Pi 2. No hubo llamadas a modelos ni ejecución del gateway. Consulta el [registro detallado de la prueba Pi 2](README_PI2.md#pre-release-wheel-candidate-hardware-test-0231-2026-11-16) y el [registro de publicación](docs/release-v0.23.1.md).
 
-## Actualizar una instalación de código fuente en Pi2
+## Actualizar una instalación de Pi2
+
+El método depende del tipo de instalación:
+
+- **`hermes-iot` no tiene subcomando `update`**: solo admite `hermes-iot setup --profile ...` y `hermes-iot profile show`; `hermes-iot update` falla con `invalid choice: 'update'`.
+- **Instalación desde código fuente (git clone)**: usa `hermes update --check --branch pi2-lite` para previsualizar, `hermes update --branch pi2-lite --backup` para actualizar y vuelve a ejecutar el instalador de perfil.
+- **Instalación desde wheel de PyPI**: no tiene checkout `.git`, así que `hermes update` responde `Not a git repository — cannot check for updates.`; actualiza con pip dentro del virtualenv:
+
+```bash
+source ~/.hermes-venv/bin/activate
+python -m pip install --upgrade 'hermes-agent-iot[minimal]'
+python -m pip check
+hermes --version
+```
+
+Sustituye `minimal` por el perfil instalado (`iot`, `rag` o `full`); se recomienda un venv nuevo al cambiar de versión.
+
+### Actualización desde código fuente
 
 Mantén siempre las actualizaciones ancladas a la rama `pi2-lite`:
 
