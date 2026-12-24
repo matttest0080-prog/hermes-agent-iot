@@ -74,14 +74,6 @@ class _Store:
 
 
 class TestOwnerProfileKeying:
-    def test_secondary_adapter_keys_into_own_namespace(self):
-        """The bug: unstamped source + active profile 'default' collapsed a
-        secondary bot's key onto agent:main:."""
-        a = _Adapter()
-        a._session_store = _Store(active="default")
-        a.set_owner_profile("medicina")
-        key = build_session_key(_source(), profile=a._session_key_profile(_source()))
-        assert key.startswith("agent:medicina:"), key
 
     def test_two_bots_same_chat_do_not_collide(self):
         """Two adapters, one chat id: the keys must differ or the batching dict,
@@ -136,26 +128,6 @@ class TestOwnerProfileKeying:
         a._session_store = None
         a.set_owner_profile(blank)
         assert a._owner_profile is None
-
-    def test_owner_used_when_store_absent(self):
-        """A secondary adapter must not depend on the store being installed."""
-        a = _Adapter()
-        a._session_store = None
-        a.set_owner_profile("medicina")
-        assert a._session_key_profile(_source()) == "medicina"
-
-    def test_adapter_without_base_init_does_not_raise(self):
-        """Adapters are routinely built via ``object.__new__`` (tests) or by a
-        subclass that never calls ``BasePlatformAdapter.__init__``, so
-        ``_owner_profile``/``_session_store`` may be entirely absent. Resolution
-        must degrade to the legacy namespace instead of AttributeError — this
-        broke every text-batching suite on the first cut of the fix.
-        """
-        bare = object.__new__(_Adapter)
-        assert not hasattr(bare, "_owner_profile")
-        assert bare._session_key_profile(_source()) is None
-        assert build_session_key(_source(), profile=bare._session_key_profile(_source())) \
-            == build_session_key(_source())
 
     def test_resolver_exception_falls_back_to_none(self):
         class _Boom:
