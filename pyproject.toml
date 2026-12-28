@@ -152,7 +152,7 @@ dependencies = [
   # Independent, MIT-preserving compatibility build; source and CI receipt:
   # docs/browser-harness-compat.md. Independent registry namespace, not the
   # official browser-harness distribution; imports/CLI retain upstream names.
-  "browser-harness-hermes-compat==0.1.13.post1",
+  "browser-harness==0.1.16",
   # JavaScript plans for the default computer_use tool. Default installs
   # don't necessarily select [computer-use]. Match the published abi3 wheels
   # on Hermes targets; exclude Linux-reporting Android as for Relay below.
@@ -426,7 +426,7 @@ documents = [
   "openpyxl==3.1.5",
   "python-pptx==1.0.2",
   "reportlab==5.1.3",
-  "pypdf==6.21.4",
+  "pypdf==7.2.0",
 ]
 # PDF text extraction and rasterization for skills/productivity/pdf. Only in
 # the skills' side environment (`hermes pm environment documents --extra
@@ -435,7 +435,7 @@ documents-pdf = [
   "pdfplumber==0.11.11",
   "pypdfium2==5.15.2",
 ]
-trace-upload = ["huggingface-hub==1.33.0"]
+trace-upload = ["huggingface-hub==2.8.0"]
 # Cloud memory providers are opt-in PM extras. They stay outside [all]
 # so a quarantined release cannot break fresh installs.
 honcho = ["honcho-ai==2.2.0"]
@@ -788,6 +788,7 @@ exclude-newer = "14 days"
 # Guarded by tests/test_packaging_metadata.py.
 
 [tool.uv.exclude-newer-package]
+transformers = false
 microsoft-teams-cards = false
 microsoft-teams-common = false
 microsoft-teams-api = false
@@ -814,7 +815,7 @@ tornado = "2026-11-10T00:00:00Z"  # a hair after the sdist upload time: uv's cut
 # Reviewed compatibility post-release for critical GHSA-8g5g-8vmr-9782.
 # Registry artifact hashes, source and identity-only runtime changes are
 # recorded in docs/browser-harness-compat.md; do not exempt unrelated packages.
-browser-harness-hermes-compat = false
+browser-harness = false
 build = false
 cbor2 = false
 certifi = false

@@ -6,22 +6,22 @@ annotated-types==0.8.0 ; sys_platform == 'linux' \
     --hash=sha256:13b2beaad985e05e2d6407ee4c4f35590b11f8d693a258a561055cac8f64cab7 \
     --hash=sha256:f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0
     # via pydantic
-anyio==4.15.1 ; sys_platform == 'linux' \
-    --hash=sha256:6152fdbbf9a77fdec97731721bebf7c4c44f7c29b424b0065826173efc7ed101 \
-    --hash=sha256:9f28306018cbd6d329e64a36d58256edff76dd996fe423bc957326e578b82a94
+anyio==4.16.0 ; sys_platform == 'linux' \
+    --hash=sha256:59bb03251907983d1603d27c3087ddb1e93299ea2163adcdba37899a4fb12ffb \
+    --hash=sha256:c66ae634e0b8228396b801741beb3294326d4b6102f7bba4041c0dfb58c29026
     # via
     #   httpx
     #   openai
     #   starlette
     #   watchfiles
-browser-harness-hermes-compat==0.1.13.post1 ; sys_platform == 'linux' \
-    --hash=sha256:23a52497912d3d5108f51a98d183128e84dd372fa7432a8cb548335d9ab2f161 \
-    --hash=sha256:c7f64d13a1d37ab5605469074ea9d7fa9d0360b6e3597d6eb5a80292278d6120
+browser-harness==0.1.16 ; sys_platform == 'linux' \
+    --hash=sha256:37c5027f0ddec2f6c4be5accacf26e38d3d676be6b813dcaff7b2f39ca96802b \
+    --hash=sha256:60a7b4212bcb5ffaf5d269fb6a05688e53076046e1b023e1beb3873f90ede418
     # via hermes-pi2-minimal-lock
 cdp-use==1.4.5 ; sys_platform == 'linux' \
     --hash=sha256:0da3a32df46336a03ff5a22bc6bc442cd7d2f2d50a118fd4856f29d37f6d26a0 \
     --hash=sha256:8f8e2435e3a20e4009d2974144192cf3c132f6c2971338e156198814d9b91ecb
-    # via browser-harness-hermes-compat
+    # via browser-harness
 certifi==2026.11.20 ; sys_platform == 'linux' \
     --hash=sha256:7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f \
     --hash=sha256:af1cb240a8133f105aa52684a3a3258339d7f2fd0bd4e2812698ff5cf5588c4e
@@ -175,7 +175,7 @@ fastapi==0.162.0 ; sys_platform == 'linux' \
 fetch-use==0.4.0 ; sys_platform == 'linux' \
     --hash=sha256:9511987d4907ec6dac501e21d66946d10098f66b5d21bc2aba4189cd81ba189a \
     --hash=sha256:b7885f2907e7920373fa75dcdb00afd6e603a25a9ee2151aa2881f5465e1a2c0
-    # via browser-harness-hermes-compat
+    # via browser-harness
 fire==0.7.1 ; sys_platform == 'linux' \
     --hash=sha256:3b208f05c736de98fb343310d090dcc4d8c78b2a89ea4f32b837c586270a9cbf \
     --hash=sha256:e43fd8a5033a9001e7e2973bab96070694b9f12f2e0ecf96d4683971b5ab1882
@@ -223,9 +223,9 @@ httpx==0.28.1 ; sys_platform == 'linux' \
     #   cdp-use
     #   hermes-pi2-minimal-lock
     #   openai
-idna==3.20 ; sys_platform == 'linux' \
-    --hash=sha256:a7db850025b95ded1eae8a46181a1a6c56c92c96f0e2b005d9ff8dc0210cab44 \
-    --hash=sha256:ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c
+idna==3.21 ; sys_platform == 'linux' \
+    --hash=sha256:13c8b14853c5c336eaab526f3390817e9c8fcd8fa175abdd1a7480a5c94f99cb \
+    --hash=sha256:387ab0bbea1ee7a196ea5b24eb007bad0242cc3127fe96713939942bc9e720d7
     # via
     #   anyio
     #   httpx
@@ -351,7 +351,7 @@ pillow==13.0.0 ; sys_platform == 'linux' \
     --hash=sha256:e98b4f91f99b24b1da72e10621ba181f7281922384a7403094debb4199de6c00 \
     --hash=sha256:f391dc92a015c478745192fe4f2e120c2af2aba18d9fe0616341cbf537599806
     # via
-    #   browser-harness-hermes-compat
+    #   browser-harness
     #   hermes-pi2-minimal-lock
 prompt-toolkit==3.0.53 ; sys_platform == 'linux' \
     --hash=sha256:01c0891d7f9237d5e339f7d3e42cdae80b7534abb1c7c0e3352efba6231492f2 \
@@ -622,6 +622,6 @@ websockets==15.0.1 ; sys_platform == 'linux' \
     --hash=sha256:e8b56bdcdb4505c8078cb6c7157d9811a85790f2f2b3632c7d1462ab5783d215 \
     --hash=sha256:f7a866fbc1e97b5c617ee4116daaa09b722101d4a3c170c787450ba409f9736f
     # via
-    #   browser-harness-hermes-compat
+    #   browser-harness
     #   cdp-use
     #   hermes-pi2-minimal-lock

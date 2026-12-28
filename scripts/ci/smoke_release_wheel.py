@@ -63,14 +63,14 @@ assert sorted(p.name for p in root.iterdir()) == [
     "config.pi2-core.yaml", "config.pi2-full.yaml",
     "config.pi2-native.yaml", "config.pi2-rag.yaml",
 ]
-assert metadata.version("browser-harness-hermes-compat") == "0.1.13.post1"
-assert metadata.distribution("browser-harness-hermes-compat").read_text("direct_url.json") is None
+assert metadata.version("browser-harness") == "0.1.16"
+assert metadata.distribution("browser-harness").read_text("direct_url.json") is None
 try:
-    metadata.distribution("browser-harness")
+    metadata.distribution("browser-harness-hermes-compat")
 except metadata.PackageNotFoundError:
     pass
 else:
-    raise AssertionError("official browser distribution must not coexist")
+    raise AssertionError("legacy compatibility browser distribution must not coexist")
 print("Installed wheel origin, namespace, extras and resources verified:", version, digest)
 '''
 

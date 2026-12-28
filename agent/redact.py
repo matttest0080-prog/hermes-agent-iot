@@ -1,3 +1,4 @@
+# health: allow FILE_LINES -- upstream v1.1.0 + fork masking delta grew this module to 2002 lines (target 2000); keep upstream wholesale, revisit on the next sync
 """Regex-based secret redaction for logs and tool output.
 
 Short tokens (< 18 chars) are fully masked; longer ones keep the first 6 and

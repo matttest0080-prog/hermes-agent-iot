@@ -24,6 +24,8 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 from hermes_dir_acl import make_user_dir
 from persistence.core.errors import PersistenceError
+from persistence.conversation.messages import NewMessage
+from gateway.session_transcript import transcript_append_kwargs
 
 logger = logging.getLogger(__name__)
 
@@ -444,11 +446,9 @@ def _recover_one_payload(persistence, path: Path, payload: dict[str, Any], *,
                          blocked_sessions: dict[str, int]) -> bool:
     """Append one flush payload through ``persistence``; False when it was not replayed (the file is
     kept, or quarantined when the database rejected the row itself)."""
-    from persistence.conversation.messages import NewMessage
     # Cap-dropped transcript payloads carry the full message dict keyed by session_id: replay it
     # directly (#78182). This handles spool files that were never drained before a restart.
     if payload.get("reason") == TRANSCRIPT_CAP_DROP_REASON:
-        from gateway.session_transcript import transcript_append_kwargs
         data = payload.get("data", {}) or {}
         spooled_sid, message = data.get("session_id", ""), data.get("message")
         if not spooled_sid or not isinstance(message, dict):
