@@ -41,7 +41,6 @@ minimumReleaseAge: 20160
 # file on users' machines.
 minimumReleaseAgeExclude:
   - pele@1.13.0  # the desktop diagram swap was parity-checked on it (math labels need 1.8.0+)
-  - cross-spawn@7.1.2  # GHSA-ghv9-86vm-4v8m (critical) + GHSA-m6qr-m48x-3xhh fixed in 7.1.0, GHSA-w3gc-668g-rf8f in 7.1.1; 7.1.2 fixes 7.1.0's Windows batch-file regression
   - tar@7.5.24  # GHSA-ph3c-p786-j4rp (high, non-finite PAX size); the other tar advisories need 8.x
   - electron@44.12.1  # CVE-2026-111497 family; desktop package pins 44.12.1
   - brace-expansion@5.0.12  # fork vendored minimatch-compat-10.2.6 declares this exact pin
