@@ -378,4 +378,4 @@ PM 引导、Python 3.14 测试环境和规范验证命令见
 
 MIT — 详见 [LICENSE](LICENSE)。
 
-由 [Nous Research](https://nousresearch.com) 构建。
+上游 Hermes Agent 由 [Nous Research](https://nousresearch.com) 构建；Hermes Agent IoT 是由 [matttest0080-prog](https://github.com/matttest0080-prog) 独立维护的 fork。

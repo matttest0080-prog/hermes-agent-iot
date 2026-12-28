@@ -350,4 +350,4 @@ de verificación están en [Development Setup](CONTRIBUTING.md#development-setup
 
 MIT — ver [LICENSE](LICENSE).
 
-Creado por [Nous Research](https://nousresearch.com).
+Upstream Hermes Agent está desarrollado por [Nous Research](https://nousresearch.com); Hermes Agent IoT es un fork independiente mantenido por [matttest0080-prog](https://github.com/matttest0080-prog).

@@ -270,6 +270,6 @@ PM اور Python 3.14 کے ٹیسٹ ماحول اور تصدیقی کمانڈز 
 
 MIT — تفصیلات کے لیے [LICENSE](LICENSE) دیکھیں۔
 
-[نوس ریسرچ (Nous Research)](https://nousresearch.com) کی جانب سے تیار کردہ۔
+Upstream Hermes Agent کو [نوس ریسرچ (Nous Research)](https://nousresearch.com) نے بنایا ہے؛ Hermes Agent IoT ایک خودمختار fork ہے جسے [matttest0080-prog](https://github.com/matttest0080-prog) برقرار رکھتا ہے۔
 
 </div>
