@@ -25,7 +25,7 @@ Hermes Agent IoT is an IoT/robotics-focused fork of [NousResearch/hermes-agent](
 
 - **Raspberry Pi 2 / ARMv7:** verified low-resource installation path for 1 GB-class hardware.
 - **IoT profiles:** dependency profiles for MQTT, Home Assistant, MCP/ACP, and remote-first RAG.
-- **3D printing / Klipper (opt-in):** bundled `klipper` plugin with Moonraker status, approval-gated pause/resume/cancel tools, and a `klipper:klipper-print` skill — see [`plugins/klipper/README.md`](plugins/klipper/README.md).
+- **3D printing / Klipper (opt-in):** bundled `klipper` plugin with Moonraker status, approval-gated pause/resume/cancel tools, and a `klipper:klipper-print` skill — see [`plugins/klipper/README.md`](plugins/klipper/README.md). Included from `pi2-lite` and wheel builds after 1.1.0; the published 1.1.0 wheel predates it.
 - **Edge-first deployment:** keep heavy AI inference remote while the Raspberry Pi handles agent orchestration and device integration.
 - **Robotics direction:** foundation for GPIO, I2C, PWM, sensors, actuators, and robotics skills.
 - **Upstream-aware:** IoT and ARMv7 compatibility changes are reviewed separately from fast-moving upstream development.
