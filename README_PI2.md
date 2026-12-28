@@ -597,6 +597,10 @@ print('file tools:', resolve_toolset('file'))
 PY
 ```
 
+## License and Attribution
+
+Hermes Agent IoT is derived from [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) and follows this repository's [MIT License](LICENSE), preserving upstream copyright and attribution. Upstream Hermes Agent is built by [Nous Research](https://nousresearch.com); Hermes Agent IoT is an independent fork maintained by [matttest0080-prog](https://github.com/matttest0080-prog).
+
 ## Design rule
 
 Allowed Pi2 slimming:
