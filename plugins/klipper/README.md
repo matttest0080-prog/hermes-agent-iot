@@ -4,6 +4,9 @@ Bundled, opt-in plugin for Klipper through Moonraker. It gives Hermes read-only 
 approval-gated pause/resume/cancel control, plus the bundled `klipper:klipper-print` skill. It
 does **not** expose arbitrary G-code or firmware/configuration changes.
 
+Availability: included from `pi2-lite` and wheel builds/releases after 1.1.0. The published
+1.1.0 wheel predates this plugin and does not contain it.
+
 ## Enable and configure
 
 ```bash

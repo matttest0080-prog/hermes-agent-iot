@@ -96,8 +96,11 @@ localized UI, Dashboard/TUI operation, or frontend/source development.
 
 ### Klipper / Moonraker bundled plugin (opt-in)
 
-The wheel ships an opt-in bundled `klipper` plugin (the repository-level `skills/` tree stays
-excluded, but this plugin and its `klipper:klipper-print` skill are packaged with the wheel).
+On `pi2-lite` (and wheel builds/releases after 1.1.0), the wheel ships an opt-in bundled
+`klipper` plugin (the repository-level `skills/` tree stays excluded, but this plugin and its
+`klipper:klipper-print` skill are packaged with the wheel). **The published 1.1.0 wheel predates
+this plugin and does not contain it**; use a source build from `pi2-lite` or wait for the next
+release.
 It adds read-only `klipper_status` and approval-gated `klipper_control` (pause/resume/cancel)
 tools that talk only to a configured Moonraker HTTP API. It is not enabled by default:
 
