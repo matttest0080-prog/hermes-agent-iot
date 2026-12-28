@@ -8,8 +8,8 @@ license: MIT
 requires_hermes: ">=1.1.0"
 tags: [klipper, moonraker, 3d-printing, iot]
 provides_tools:
-  - klipper_status
   - klipper_control
+  - klipper_status
 provides_hooks:
   - pre_tool_call
 optional_env:

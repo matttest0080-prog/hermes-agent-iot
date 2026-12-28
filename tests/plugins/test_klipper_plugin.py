@@ -6,46 +6,50 @@ import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
-from plugins.klipper import moonraker
-from plugins.klipper import register as register_plugin
+from hermes_sdk import HookContext, ToolCall, tool
+from hermes_sdk.commands import Skill
+from hermes_sdk.hooks import RequestApproval, ToolBlock, ToolProposed
+from plugins.klipper import guard_tool_call, klipper_control, klipper_status, moonraker, plugin
 
 
 PLUGIN_DIR = Path(__file__).resolve().parents[2] / "plugins" / "klipper"
 
 
-class _Ctx:
-    def __init__(self, url=None, *, api_key=None, timeout=8, cron=None):
-        self.settings = {
-            "moonraker_url": url if url is not None else "http://127.0.0.1:9",
-            "timeout_seconds": timeout,
-        }
-        self.api_key = api_key
-        self.cron = cron
-        self.tools = []
-        self.hooks = []
-        self.skills = []
+class _Settings:
+    def __init__(self, values):
+        self._values = values
 
-    def get_config(self, key, default=None):
-        return self.settings.get(key, default)
+    def get(self, key, default=None):
+        return self._values.get(key, default)
 
-    def declared_secret(self, name):
+
+class _Secrets:
+    def __init__(self, api_key):
+        self._api_key = api_key
+
+    def get(self, name):
         assert name == "MOONRAKER_API_KEY"
-        return self.api_key
+        return self._api_key
 
-    def current_cron_execution(self):
-        return self.cron
 
-    def register_tool(self, **kwargs):
-        self.tools.append(kwargs)
+def _invocation(url=None, *, api_key=None, timeout=8, cron=None):
+    settings = _Settings({
+        "moonraker_url": url if url is not None else "http://127.0.0.1:9",
+        "timeout_seconds": timeout,
+    })
+    services = SimpleNamespace(settings=settings, secrets=_Secrets(api_key))
+    tool_ctx = ToolCall("test-session", _services=services)
+    session = None if cron is False else SimpleNamespace(cron=cron)
+    hook_ctx = HookContext("klipper", _services=services, _session=session)
+    return tool_ctx, hook_ctx
 
-    def register_hook(self, name, callback):
-        self.hooks.append((name, callback))
 
-    def register_skill(self, name, path):
-        self.skills.append((name, Path(path)))
+def _proposed(action, tool_name="klipper_control"):
+    return ToolProposed(tool_name=tool_name, args={"action": action})
 
 
 @pytest.fixture
@@ -101,7 +105,8 @@ def moonraker_server():
 
 def test_status_summarizes_moonraker_objects(moonraker_server):
     url, state = moonraker_server
-    result = json.loads(moonraker.status(_Ctx(url)))
+    ctx, _hook = _invocation(url)
+    result = json.loads(klipper_status(ctx))
     assert result["ok"] is True
     assert result["state"] == "printing"
     assert result["filename"] == "benchy.gcode"
@@ -120,7 +125,8 @@ def test_status_summarizes_moonraker_objects(moonraker_server):
 @pytest.mark.parametrize("action", ["pause", "resume", "cancel"])
 def test_control_posts_only_the_selected_print_endpoint(moonraker_server, action):
     url, state = moonraker_server
-    result = json.loads(moonraker.control(_Ctx(url), {"action": f" {action.upper()} "}))
+    ctx, _hook = _invocation(url)
+    result = json.loads(klipper_control(ctx, action))
     assert result["ok"] is True
     assert result["action"] == action
     method, path, _headers, body = state["calls"][-1]
@@ -129,16 +135,23 @@ def test_control_posts_only_the_selected_print_endpoint(moonraker_server, action
     assert json.loads(body) == {}
 
 
+def test_control_normalises_action_case(moonraker_server):
+    url, _state = moonraker_server
+    result = json.loads(moonraker.control(" PAUSE ", url))
+    assert result["ok"] is True
+    assert result["action"] == "pause"
+
+
 def test_api_key_is_sent_in_header_and_redacted_from_errors(moonraker_server):
     url, state = moonraker_server
     secret = "moonraker-secret-value"
-    ctx = _Ctx(url, api_key=secret)
-    assert json.loads(moonraker.status(ctx))["ok"] is True
+    ctx, _hook = _invocation(url, api_key=secret)
+    assert json.loads(klipper_status(ctx))["ok"] is True
     assert state["calls"][-1][2]["X-Api-Key"] == secret
 
     state["fail"] = 500
     state["error_body"] = f"boom {secret}"
-    result = json.loads(moonraker.status(ctx))
+    result = json.loads(klipper_status(ctx))
     assert result["ok"] is False
     assert "HTTP 500" in result["error"]
     assert secret not in result["error"]
@@ -146,7 +159,7 @@ def test_api_key_is_sent_in_header_and_redacted_from_errors(moonraker_server):
 
 def test_control_rejects_unknown_action_without_a_request(moonraker_server):
     url, state = moonraker_server
-    result = json.loads(moonraker.control(_Ctx(url), {"action": "emergency_stop"}))
+    result = json.loads(moonraker.control("emergency_stop", url))
     assert result["ok"] is False
     assert "pause, resume, cancel" in result["error"]
     assert state["calls"] == []
@@ -161,42 +174,61 @@ def test_control_rejects_unknown_action_without_a_request(moonraker_server):
     "",
 ])
 def test_invalid_urls_are_rejected(url):
-    result = json.loads(moonraker.status(_Ctx(url)))
+    ctx, _hook = _invocation(url)
+    result = json.loads(klipper_status(ctx))
     assert result["ok"] is False
     assert "Moonraker URL" in result["error"]
 
 
 def test_pre_tool_call_requires_approval_and_cancel_is_unique(moonraker_server):
     url, _state = moonraker_server
-    ctx = _Ctx(url)
-    pause = moonraker.pre_tool_call(ctx, tool_name="klipper_control", args={"action": "pause"})
-    assert pause["action"] == "approve"
-    assert pause["rule_key"] == f"klipper_control:pause:{url}"
-    assert "pause" in pause["message"] and url in pause["message"]
-    cancel1 = moonraker.pre_tool_call(ctx, tool_name="klipper_control", args={"action": "cancel"})
-    cancel2 = moonraker.pre_tool_call(ctx, tool_name="klipper_control", args={"action": "cancel"})
-    assert cancel1["action"] == "approve"
-    assert cancel1["rule_key"] != cancel2["rule_key"]
-    assert moonraker.pre_tool_call(ctx, tool_name="klipper_status", args={}) is None
-    assert moonraker.pre_tool_call(ctx, tool_name="klipper_control", args={"action": "gcode"}) is None
+    _ctx, hook = _invocation(url)
+    pause = guard_tool_call(hook, _proposed("pause"))
+    assert isinstance(pause, RequestApproval)
+    assert pause.rule_key == f"klipper_control:pause:{url}"
+    assert "pause" in (pause.message or "") and url in (pause.message or "")
+    cancel1 = guard_tool_call(hook, _proposed("cancel"))
+    cancel2 = guard_tool_call(hook, _proposed("cancel"))
+    assert isinstance(cancel1, RequestApproval) and isinstance(cancel2, RequestApproval)
+    assert cancel1.rule_key != cancel2.rule_key
+    assert guard_tool_call(hook, _proposed("", tool_name="klipper_status")) is None
+    assert guard_tool_call(hook, _proposed("gcode")) is None
 
 
 def test_pre_tool_call_blocks_control_during_cron(moonraker_server):
     url, _state = moonraker_server
-    ctx = _Ctx(url, cron=object())
-    result = moonraker.pre_tool_call(ctx, tool_name="klipper_control", args={"action": "pause"})
-    assert result["action"] == "block"
-    assert "cron" in result["message"]
-    assert moonraker.status(ctx)
+    ctx, hook = _invocation(url, cron=object())
+    result = guard_tool_call(hook, _proposed("pause"))
+    assert isinstance(result, ToolBlock)
+    assert "cron" in result.message
+    assert klipper_status(ctx)
 
 
-def test_register_wires_tools_hook_and_skill():
-    ctx = _Ctx()
-    register_plugin(ctx)
-    assert {tool["name"] for tool in ctx.tools} == {"klipper_status", "klipper_control"}
-    assert all(tool["toolset"] == "klipper" for tool in ctx.tools)
-    assert [name for name, _cb in ctx.hooks] == ["pre_tool_call"]
-    assert ctx.skills == [("klipper-print", PLUGIN_DIR / "skills" / "klipper-print" / "SKILL.md")]
-    assert ctx.skills[0][1].is_file()
-    handlers = {tool["name"]: tool["handler"] for tool in ctx.tools}
-    assert json.loads(handlers["klipper_status"]({}))["ok"] is False  # unreachable default URL is an error JSON, not a raise
+def test_pre_tool_call_blocks_when_session_context_is_unavailable(moonraker_server):
+    url, _state = moonraker_server
+    _ctx, hook = _invocation(url, cron=False)
+    result = guard_tool_call(hook, _proposed("pause"))
+    assert isinstance(result, ToolBlock)
+    assert "context" in result.message
+
+
+def test_plugin_declares_sdk_tools_hook_and_skill():
+    tools = {tool.name: tool for tool in plugin.tools}
+    assert set(tools) == {"klipper_status", "klipper_control"}
+    assert all(declared.toolset == "klipper" for declared in tools.values())
+    assert [sub.hook.name for sub in plugin.subscriptions] == ["pre_tool_call"]
+    assert plugin.subscriptions[0].hook is tool.before_call
+    skills = [item for item in plugin.extensions if isinstance(item, Skill)]
+    assert [(item.name, item.resolve(PLUGIN_DIR)) for item in skills] == [
+        ("klipper-print", PLUGIN_DIR / "skills" / "klipper-print" / "SKILL.md")
+    ]
+    control_schema = tools["klipper_control"].schema
+    action = control_schema["parameters"]["properties"]["action"]
+    assert action["enum"] == ["pause", "resume", "cancel"]
+
+
+def test_status_tool_reports_unreachable_default_url_as_json_error():
+    ctx, _hook = _invocation()
+    result = json.loads(klipper_status(ctx))
+    assert result["ok"] is False
+    assert "Moonraker" in result["error"]

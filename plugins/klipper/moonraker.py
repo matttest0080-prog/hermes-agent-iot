@@ -1,4 +1,4 @@
-"""Moonraker HTTP client and handlers for the opt-in Klipper plugin.
+"""Moonraker HTTP client helpers for the opt-in Klipper plugin.
 
 Only the three print-control endpoints are exposed; arbitrary G-code is intentionally not
 available. The API key, when configured, is read through the plugin's declared secret and sent
@@ -7,14 +7,16 @@ in the ``X-Api-Key`` header. Errors never echo the key.
 
 from __future__ import annotations
 
+import http.client
 import json
-import time
+import math
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit, urlunsplit
 from urllib.request import Request, urlopen
 
 DEFAULT_MOONRAKER_URL = "http://127.0.0.1:7125"
+DEFAULT_TIMEOUT_SECONDS = 8.0
 CONTROL_ENDPOINTS = {
     "pause": "/printer/print/pause",
     "resume": "/printer/print/resume",
@@ -34,16 +36,19 @@ def _redact(text: str, secret: str | None) -> str:
     return text
 
 
-def _base_url(ctx) -> str:
-    raw = ctx.get_config("moonraker_url", default=DEFAULT_MOONRAKER_URL)
+def normalise_base_url(raw: object) -> str:
+    """Validate the configured Moonraker base URL and strip a trailing slash."""
     if not isinstance(raw, str) or not raw.strip():
-        raise MoonrakerError("Moonraker URL is not configured (set plugins.entries.klipper.settings.moonraker_url).")
-    raw = raw.strip()
-    parts = urlsplit(raw)
+        raise MoonrakerError(
+            "Moonraker URL is not configured (set plugins.entries.klipper.settings.moonraker_url)."
+        )
+    parts = urlsplit(raw.strip())
     if parts.scheme not in ("http", "https") or not parts.hostname:
         raise MoonrakerError("Moonraker URL must be an http:// or https:// URL with a host.")
     if parts.username or parts.password:
-        raise MoonrakerError("Moonraker URL must not contain credentials; use the MOONRAKER_API_KEY setting instead.")
+        raise MoonrakerError(
+            "Moonraker URL must not contain credentials; use the MOONRAKER_API_KEY setting instead."
+        )
     if parts.query or parts.fragment:
         raise MoonrakerError("Moonraker URL must not contain a query string or fragment.")
     if ".." in parts.path.split("/"):
@@ -51,40 +56,49 @@ def _base_url(ctx) -> str:
     return urlunsplit((parts.scheme, parts.netloc, parts.path.rstrip("/"), "", ""))
 
 
-def _timeout(ctx) -> float:
-    raw = ctx.get_config("timeout_seconds", default=8)
-    try:
+def normalise_timeout(raw: object) -> float:
+    """Coerce a configured timeout to the supported 1-30 second range."""
+    value = DEFAULT_TIMEOUT_SECONDS
+    if isinstance(raw, bool):
+        return value
+    if isinstance(raw, (int, float)):
         value = float(raw)
-    except (TypeError, ValueError):
-        value = 8.0
+    elif isinstance(raw, str):
+        try:
+            value = float(raw)
+        except ValueError:
+            value = DEFAULT_TIMEOUT_SECONDS
+    if not math.isfinite(value):
+        return DEFAULT_TIMEOUT_SECONDS
     return max(1.0, min(value, 30.0))
 
 
-def _api_key(ctx) -> str | None:
-    getter = getattr(ctx, "declared_secret", None)
-    if not callable(getter):
-        return None
-    try:
-        value = getter("MOONRAKER_API_KEY")
-    except Exception:
-        return None
-    return value.strip() if isinstance(value, str) and value.strip() else None
+def normalise_api_key(raw: object) -> str | None:
+    if isinstance(raw, str) and raw.strip():
+        return raw.strip()
+    return None
 
 
-def _request(ctx, method: str, path: str, query: str = "") -> Any:
-    base = _base_url(ctx)
+def _request(
+    base: str,
+    method: str,
+    path: str,
+    *,
+    query: str = "",
+    timeout: float = DEFAULT_TIMEOUT_SECONDS,
+    secret: str | None = None,
+) -> Any:
     url = f"{base}{path}" + (f"?{query}" if query else "")
-    key = _api_key(ctx)
     headers = {"Accept": "application/json"}
-    if key:
-        headers["X-Api-Key"] = key
+    if secret:
+        headers["X-Api-Key"] = secret
     data = None
     if method != "GET":
         headers["Content-Type"] = "application/json"
         data = b"{}"
     request = Request(url, data=data, headers=headers, method=method)
     try:
-        with urlopen(request, timeout=_timeout(ctx)) as response:
+        with urlopen(request, timeout=timeout) as response:
             raw = response.read(_MAX_RESPONSE_BYTES + 1)
             if len(raw) > _MAX_RESPONSE_BYTES:
                 raise MoonrakerError("Moonraker response exceeded the 1 MB limit.")
@@ -92,13 +106,13 @@ def _request(ctx, method: str, path: str, query: str = "") -> Any:
         detail = ""
         try:
             detail = exc.read(4096).decode("utf-8", errors="replace").strip()
-        except Exception:
+        except (OSError, ValueError, http.client.HTTPException):
             detail = ""
-        detail = _redact(detail[:300], key)
+        detail = _redact(detail[:300], secret)
         suffix = f": {detail}" if detail else ""
         raise MoonrakerError(f"Moonraker HTTP {exc.code} for {path}{suffix}") from None
-    except (URLError, TimeoutError, OSError) as exc:
-        reason = _redact(str(getattr(exc, "reason", exc)), key)
+    except (URLError, TimeoutError, OSError, http.client.HTTPException, ValueError) as exc:
+        reason = _redact(str(getattr(exc, "reason", exc)), secret)
         raise MoonrakerError(f"Moonraker request failed for {path}: {reason}") from None
     try:
         payload = json.loads(raw.decode("utf-8", errors="replace"))
@@ -109,36 +123,58 @@ def _request(ctx, method: str, path: str, query: str = "") -> Any:
     if "error" in payload:
         err = payload["error"]
         message = err.get("message") if isinstance(err, dict) else str(err)
-        raise MoonrakerError(_redact(f"Moonraker error: {message}", key))
+        raise MoonrakerError(_redact(f"Moonraker error: {message}", secret))
     return payload.get("result")
 
 
-def _number(value: Any) -> float | None:
+def _number(value: object) -> float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     return round(float(value), 2)
 
 
-def _error(exc: Exception) -> str:
+def _object(value: object) -> dict[object, object]:
+    return value if isinstance(value, dict) else {}
+
+
+def error_json(exc: object) -> str:
     return json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False)
 
 
-def status(ctx, args: dict | None = None, **_: Any) -> str:
+def status(
+    raw_url: object,
+    *,
+    timeout: object = DEFAULT_TIMEOUT_SECONDS,
+    api_key: object = None,
+) -> str:
     """Read-only Moonraker status summary. Always returns a JSON string."""
     try:
-        base = _base_url(ctx)
-        result = _request(ctx, "GET", "/printer/objects/query", STATUS_QUERY)
-        status_obj = (result or {}).get("status") if isinstance(result, dict) else {}
-        if not isinstance(status_obj, dict):
-            status_obj = {}
-        ps = status_obj.get("print_stats") if isinstance(status_obj.get("print_stats"), dict) else {}
-        vs = status_obj.get("virtual_sdcard") if isinstance(status_obj.get("virtual_sdcard"), dict) else {}
-        bed = status_obj.get("heater_bed") if isinstance(status_obj.get("heater_bed"), dict) else {}
-        ext = status_obj.get("extruder") if isinstance(status_obj.get("extruder"), dict) else {}
+        base = normalise_base_url(raw_url)
+        secret = normalise_api_key(api_key)
+        result = _request(
+            base,
+            "GET",
+            "/printer/objects/query",
+            query=STATUS_QUERY,
+            timeout=normalise_timeout(timeout),
+            secret=secret,
+        )
+        status_obj = _object(result.get("status")) if isinstance(result, dict) else {}
+        ps = _object(status_obj.get("print_stats"))
+        vs = _object(status_obj.get("virtual_sdcard"))
+        bed = _object(status_obj.get("heater_bed"))
+        ext = _object(status_obj.get("extruder"))
         raw_progress = vs.get("progress")
-        if not isinstance(raw_progress, (int, float)) or isinstance(raw_progress, bool):
-            raw_progress = None
-        progress = None if raw_progress is None else round(max(0.0, min(1.0, float(raw_progress))) * 100.0, 1)
+        progress_value = (
+            float(raw_progress)
+            if isinstance(raw_progress, (int, float)) and not isinstance(raw_progress, bool)
+            else None
+        )
+        progress = (
+            None
+            if progress_value is None
+            else round(max(0.0, min(1.0, progress_value)) * 100.0, 1)
+        )
         temps = {
             "bed": {
                 "current": _number(bed.get("temperature")),
@@ -161,59 +197,36 @@ def status(ctx, args: dict | None = None, **_: Any) -> str:
             "temperatures_c": temps,
         }
         return json.dumps(summary, ensure_ascii=False)
-    except Exception as exc:
-        return _error(exc)
+    except (MoonrakerError, OSError, ValueError, TypeError, http.client.HTTPException) as exc:
+        return error_json(exc)
 
 
-def control(ctx, args: dict | None = None, **_: Any) -> str:
+def control(
+    action: object,
+    raw_url: object,
+    *,
+    timeout: object = DEFAULT_TIMEOUT_SECONDS,
+    api_key: object = None,
+) -> str:
     """Send pause/resume/cancel to Moonraker. Always returns a JSON string."""
     try:
-        action = str((args or {}).get("action") or "").strip().lower()
-        if action not in CONTROL_ENDPOINTS:
+        name = action.strip().lower() if isinstance(action, str) else ""
+        if name not in CONTROL_ENDPOINTS:
             return json.dumps(
                 {"ok": False, "error": "action must be one of: pause, resume, cancel."},
                 ensure_ascii=False,
             )
-        _request(ctx, "POST", CONTROL_ENDPOINTS[action])
+        base = normalise_base_url(raw_url)
+        _request(
+            base,
+            "POST",
+            CONTROL_ENDPOINTS[name],
+            timeout=normalise_timeout(timeout),
+            secret=normalise_api_key(api_key),
+        )
         return json.dumps(
-            {"ok": True, "action": action, "message": f"Moonraker accepted the '{action}' request."},
+            {"ok": True, "action": name, "message": f"Moonraker accepted the '{name}' request."},
             ensure_ascii=False,
         )
-    except Exception as exc:
-        return _error(exc)
-
-
-def pre_tool_call(ctx, tool_name: str = "", args: dict | None = None, **_: Any) -> dict[str, str] | None:
-    """Require approval for pause/resume/cancel; block control during scheduled/unattended runs."""
-    if tool_name != "klipper_control":
-        return None
-    action = str((args or {}).get("action") or "").strip().lower()
-    if action not in CONTROL_ENDPOINTS:
-        return None
-    try:
-        cron = getattr(ctx, "current_cron_execution", None)
-        if callable(cron) and cron() is not None:
-            return {
-                "action": "block",
-                "message": (
-                    "Klipper control is disabled during scheduled or unattended cron runs; "
-                    "only read-only klipper_status is allowed there."
-                ),
-            }
-    except Exception:
-        return {
-            "action": "block",
-            "message": "Klipper control could not verify the execution context, so it was blocked.",
-        }
-    try:
-        base = _base_url(ctx)
-    except Exception:
-        base = DEFAULT_MOONRAKER_URL
-    message = (
-        f"Allow Klipper '{action}' on {base}? This sends a print-control command to the printer."
-    )
-    if action == "cancel":
-        rule_key = f"klipper_control:cancel:{base}:{time.time_ns()}"
-    else:
-        rule_key = f"klipper_control:{action}:{base}"
-    return {"action": "approve", "message": message, "rule_key": rule_key}
+    except (MoonrakerError, OSError, ValueError, TypeError, http.client.HTTPException) as exc:
+        return error_json(exc)
