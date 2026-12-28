@@ -1,3 +1,5 @@
+> **Update (Hermes Agent IoT 1.1.0, 2026-12-28):** Official `browser-harness==0.1.16` now requires `Pillow==13.0.0`, so v1.1.0 and later use the official registry package and no longer depend on `browser-harness-hermes-compat`. The independent compatibility build below remains the historical record for releases up to 1.0.7.post1; do not mix it with the official package in the same virtual environment.
+
 # browser-harness／Pillow 13：獨立 PyPI 相容套件
 
 ## 最新交付狀態
