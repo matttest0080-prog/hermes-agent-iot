@@ -1,0 +1,32 @@
+name: klipper
+version: "0.1.0"
+manifest_version: 2
+api_version: 1
+description: "Opt-in Klipper / Moonraker printer status and print control. Reads status; pause, resume, and cancel require human approval. Talks only to the configured Moonraker URL; no arbitrary G-code."
+author: "Hermes Agent IoT"
+license: MIT
+requires_hermes: ">=1.1.0"
+tags: [klipper, moonraker, 3d-printing, iot]
+provides_tools:
+  - klipper_control
+  - klipper_status
+provides_hooks:
+  - pre_tool_call
+optional_env:
+  - MOONRAKER_API_KEY
+config_schema:
+  moonraker_url:
+    type: str
+    default: "http://127.0.0.1:7125"
+    label: "Moonraker URL"
+    description: "Base URL of the Moonraker HTTP API (http/https; no credentials, query, or fragment)."
+  timeout_seconds:
+    type: int
+    default: 8
+    label: "Request timeout (seconds)"
+    description: "Timeout for Moonraker HTTP requests (clamped to 1-30 seconds)."
+  api_key:
+    type: secret
+    env: MOONRAKER_API_KEY
+    label: "Moonraker API key"
+    description: "Optional X-Api-Key credential from moonraker.conf; stored in the profile .env, never config.yaml."
