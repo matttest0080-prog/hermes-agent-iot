@@ -94,6 +94,24 @@ not silently download missing skills, MCP catalogs, locale files, Dashboard, or
 TUI assets. Use the `pi2-lite` source installer for catalog browsing/install,
 localized UI, Dashboard/TUI operation, or frontend/source development.
 
+### Klipper / Moonraker bundled plugin (opt-in)
+
+The wheel ships an opt-in bundled `klipper` plugin (the repository-level `skills/` tree stays
+excluded, but this plugin and its `klipper:klipper-print` skill are packaged with the wheel).
+It adds read-only `klipper_status` and approval-gated `klipper_control` (pause/resume/cancel)
+tools that talk only to a configured Moonraker HTTP API. It is not enabled by default:
+
+```bash
+hermes plugins enable klipper
+hermes plugins config klipper   # set moonraker_url (default http://127.0.0.1:7125)
+```
+
+Optional `MOONRAKER_API_KEY` belongs in the profile's `.env` (never in the URL). Plain HTTP sends
+the key unencrypted on the LAN; use a trusted network or HTTPS reverse proxy. The plugin does not
+expose arbitrary G-code or firmware/config changes; control is refused in scheduled/unattended
+runs. See [`plugins/klipper/README.md`](plugins/klipper/README.md) for details and the mock-server
+validation scope (real-printer validation still required for your Klipper version).
+
 ### Released-wheel hardware validation: `1.1.0`
 
 On 2026-12-28 the published 1.1.0 wheel
