@@ -52,11 +52,11 @@ with a packaged default config; the latter isolate running Hermes instances.
 
 PyPI users install exactly one public extra into a virtual environment, then
 apply its config without invoking pip. The current published PyPI release is
-[`1.0.7.post1`](https://pypi.org/project/hermes-agent-iot/1.0.7.post1/); see the [1.0.7.post1 release record](docs/release-v1.0.7.post1.md), [1.0.7 release record](docs/release-v1.0.7.md), [1.0.6 release record](docs/release-v1.0.6.md), [1.0.1 release record](docs/release-v1.0.1.md) and [1.0.0 release record](docs/release-v1.0.0.md).
+[`1.1.0`](https://pypi.org/project/hermes-agent-iot/1.1.0/); see the [1.1.0 release record](docs/release-v1.1.0.md), [1.0.7.post1 release record](docs/release-v1.0.7.post1.md), [1.0.7 release record](docs/release-v1.0.7.md), [1.0.6 release record](docs/release-v1.0.6.md), [1.0.1 release record](docs/release-v1.0.1.md) and [1.0.0 release record](docs/release-v1.0.0.md).
 
-`1.0.7.post1` names upstream `v1.0.7`. **This profile ships no desktop**: a Pi 2 install is the Python package only — no `apps/desktop`, no web bundle, no JS toolchain. Upstream's `engines.node >=26` also has no `linux-armv7l` build (Node 22 does), so nothing here depends on it. The Python path is unchanged and `requires-python` matches upstream (`>=3.11,<3.15`).
+`1.1.0` names upstream `v1.1.0`. **This profile ships no desktop**: a Pi 2 install is the Python package only — no `apps/desktop`, no web bundle, no JS toolchain. Upstream's `engines.node >=26` also has no `linux-armv7l` build (Node 22 does), so nothing here depends on it. The Python path is unchanged and `requires-python` matches upstream (`>=3.11,<3.15`).
 
-`1.0.7.post1` keeps the v1.0.7 tree and adds self-contained v1.1.0 security backports (dashboard external-Origin check on signed-in browser writes; shared-profile approval isolation). It keeps the 1.0.1 aiohttp boot fix and the v1.0.6 armv7l PATH fallback, and the local-llama setup preset remains available. Earlier source and wheel-candidate tests below record their exact versions and scope.
+`1.1.0` syncs the full upstream v1.1.0 tree while preserving the fork's Pi 2 support: Python 3.11–3.13 core dependency availability, the 1.0.1 aiohttp boot fix, the v1.0.6 armv7l PATH fallback, MQTT tools, and the local-llama setup preset. It now uses official `browser-harness==0.1.16` (which requires Pillow 13.0.0); the old independent compat distribution is only for 1.0.7.post1 and earlier. Earlier source and wheel-candidate tests below record their exact versions and scope.
 
 ```bash
 python3 --version  # must be >=3.11,<3.15
@@ -64,7 +64,7 @@ python3 -m venv ~/.venvs/hermes-iot
 source ~/.venvs/hermes-iot/bin/activate
 
 python -m pip install --upgrade pip
-python -m pip install 'hermes-agent-iot[minimal]==1.0.7.post1'
+python -m pip install 'hermes-agent-iot[minimal]==1.1.0'
 hermes-iot setup --profile minimal
 hermes-iot profile show
 python -m pip check
@@ -94,7 +94,21 @@ not silently download missing skills, MCP catalogs, locale files, Dashboard, or
 TUI assets. Use the `pi2-lite` source installer for catalog browsing/install,
 localized UI, Dashboard/TUI operation, or frontend/source development.
 
-### Released-wheel hardware validation: `1.0.7.post1`
+### Released-wheel hardware validation: `1.1.0`
+
+On 2026-12-28 the published 1.1.0 wheel
+(`hermes_agent_iot-1.1.0-py3-none-any.whl`, 20,665,519 bytes, SHA-256
+`dc9e177dd88a39e2ba8f3e50297067ea0e808a17f9cc6d502bee094c535479dc`) was
+downloaded from PyPI on the same physical Raspberry Pi 2 Model B Rev. 1.1
+(`armv7l`, 32-bit, 921 MiB RAM, Raspbian 13 trixie, Python 3.13.5), verified
+against the PyPI hash, and force-reinstalled into the 1.1.0 validation venv:
+
+- The venv was populated with the regenerated hashed `requirements/pi2/minimal.lock` set; published wheel reinstall took **4m 52s**. `hermes --version` reported `Hermes Agent v1.1.0 (2026.11.9)`, `browser-harness 0.1.16` was installed, `aiohttp` was absent, and `pip check` was clean.
+- One-shot remote-model turns returned `PI2-1.1.0-PUBLISHED-OK` in **150 s** (first run) and `PI2-1.1.0-PUBLISHED-OK-2` in **37 s**.
+- A tool-calling turn ran `uname -m` through the terminal tool in **2.1 s** and answered `V110P-TOOLS armv7l` in **41 s**.
+- Pre-tag candidate validation (same 1.1.0 tree, candidate wheel SHA-256 `3e1b67e7…`, 20,665,519 bytes) had passed with dependency install 3m 32s, wheel install 5m 03s, one-shot 157 s / 36 s, terminal `uname -m` 2.5 s -> `V110-TOOLS armv7l` in 44 s.
+
+### Previous released-wheel hardware validation: `1.0.7.post1`
 
 On 2026-12-24 the published 1.0.7.post1 wheel
 (`hermes_agent_iot-1.0.7.post1-py3-none-any.whl`, 19,486,889 bytes, SHA-256
