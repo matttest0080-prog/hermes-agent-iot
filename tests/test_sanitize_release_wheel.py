@@ -94,7 +94,7 @@ def test_pypi_path_refuses_core_compatibility_url_without_changing_artifact(tmp_
 
 def test_pypi_path_preserves_independent_registry_dependency(tmp_path):
     wheel = tmp_path / "demo-1.0-py3-none-any.whl"
-    requirement = "browser-harness-hermes-compat==0.1.13.post1"
+    requirement = "browser-harness==0.1.16"
     _build_wheel(wheel, requirement)
     assert sanitize_wheel(wheel) is True
     with zipfile.ZipFile(wheel) as archive:

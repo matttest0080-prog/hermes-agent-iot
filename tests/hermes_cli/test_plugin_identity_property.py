@@ -23,7 +23,7 @@ import pytest
 
 import pm.plugins_state as pstate
 
-_CASES = 120
+_CASES = 60  # fork: hosted 4-vCPU runners; 120 cases/plugin exceeded the 300 s per-file timeout (random cases still cover every shape/spelling; known counterexamples run first)
 _BUNDLED = "disk-cleanup"  # a flat bundled plugin: the key an impostor folder claims
 
 

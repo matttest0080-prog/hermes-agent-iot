@@ -103,6 +103,15 @@ def test_osv_cve_2026_126360_and_126347_fixes_remain_locked():
         assert pins and all(Version(pin) >= Version("1.45.2") for pin in pins), (profile, pins)
 
 
+CA_TRUST_PACKAGES = {"certifi"}
+# Temporary quarantine exemptions for reviewed releases inside the 3-day window.
+# Each entry maps package -> (reviewed_version, fixed_utc_cutoff_rfc3339).
+# Pinning a fixed cutoff right after the reviewed upload-time (never `false`)
+# ensures uv rejects any newer release until the exemption is removed.
+# Remove each entry once its release is >= 3 days old.
+TEMPORARY_RELEASE_AGE_EXEMPTIONS: dict[str, tuple[str, str]] = {}
+
+
 def test_every_dependency_is_held_to_one_fourteen_day_release_age():
     """The fork holds deps to a 14-day release age, with per-package exemptions.
 

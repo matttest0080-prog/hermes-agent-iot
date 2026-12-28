@@ -245,3 +245,17 @@ Same fixed-version and build-path constraints as the node-tar block above.
 # braces (CVE-2026-93687) is the corresponding entry for
 # website/package-lock.json and lives in website/osv-scanner.toml, because this
 # config does not reach that directory.
+
+
+# --- Pillow 13.0.0 (GHSA-rr9w-vmjp-9cg9, published after v1.1.0 sync) ---
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9"
+ignoreUntil = 2027-01-31
+reason = """
+Pillow 13.0.0 is the newest release on PyPI and is required by browser-harness 0.1.16
+(and by the fork's Pillow 13 security floor). OSV lists last_affected 13.0.0 with no
+patched release yet, so no version bump can fix it. The defect is an ImageMath integer
+division/modulo hardware exception on crafted operands; this install only processes
+operator/user images through the normal vision path. Remove once Pillow publishes a
+fixed 13.x release and bump the pin; re-check at the six-week mark.
+"""
