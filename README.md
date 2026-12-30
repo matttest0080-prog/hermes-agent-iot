@@ -578,6 +578,7 @@ for activation, daily use, dependency changes, and leaving the environment.
 - 🐛 [Issues](https://github.com/NousResearch/hermes-agent/issues)
 - 🔌 [computer-use-linux](https://github.com/avifenesh/computer-use-linux) — Linux desktop-control MCP server for Hermes and other MCP hosts, with AT-SPI accessibility trees, Wayland/X11 input, screenshots, and compositor window targeting.
 - 🔌 [HermesClaw](https://github.com/AaronWong1999/hermesclaw) — Community WeChat bridge: Run Hermes Agent and OpenClaw on the same WeChat account.
+- 📱 [hermes-agent-iot-termux-armv7](https://github.com/aezurita/hermes-agent-iot-termux-armv7) — Community guide, installer, and prebuilt ARMv7 (`android_24_armeabi_v7a`, Android 7.0+ / API 24) wheels for running `hermes-agent-iot 0.21.0.post1` natively on 32-bit Android (verified on Android 8.1 Oreo, Termux, Python 3.13), including `os.link → os.replace`, `psutil` Android platform patch, and `patchelf` `libpython3.so` fix.
 
 ---
 
